@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "796318914167",
+    "project_id": "noticecpc-3c3b8",
+    "storage_bucket": "noticecpc-3c3b8.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:796318914167:android:a80fb59363563553121872",
+        "android_client_info": {
+          "package_name": "com.noticecpc.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCPIy1CpyrjKlZLYiT0sfrHyM_-pGN1PrM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
