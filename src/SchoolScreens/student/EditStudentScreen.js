@@ -1,837 +1,11 @@
-// // screens/student/EditStudentScreen.js
 
-// import React, { useState, useEffect, useCallback } from "react";
-// import {
-//   View,
-//   Text,
-//   StyleSheet,
-//   ScrollView,
-//   TouchableOpacity,
-//   TextInput,
-//   Alert,
-//   ActivityIndicator,
-//   Modal,
-//   FlatList,
-//   Dimensions,
-// } from "react-native";
-// import { Ionicons } from "@expo/vector-icons";
-// import DateTimePicker from "@react-native-community/datetimepicker";
-// import { SafeAreaView } from "react-native-safe-area-context";
-// import {API_URL} from "@env"
+// =========
 
 
-// const { width } = Dimensions.get("window");
-// const API_BASE = "http://10.254.24.169:5001"; // change to your IP
-
-// // ─── Reuse the Field, DropdownField, DateField components ────────────────────
-
-// const Field = ({ label, value, onChange, placeholder, keyboardType, required, style, multiline }) => (
-//   <View style={[styles.fieldContainer, style]}>
-//     <Text style={styles.fieldLabel}>
-//       {label} {required && <Text style={styles.requiredStar}>*</Text>}
-//     </Text>
-//     <TextInput
-//       style={[styles.fieldInput, multiline && { height: 80, textAlignVertical: "top" }]}
-//       value={value || ""}
-//       onChangeText={onChange}
-//       placeholder={placeholder}
-//       placeholderTextColor="#94A3B8"
-//       keyboardType={keyboardType}
-//       multiline={multiline}
-//     />
-//   </View>
-// );
-
-// const DropdownField = ({ label, value, onSelect, options, placeholder, required, style }) => {
-//   const [modalVisible, setModalVisible] = useState(false);
-//   const displayValue = options.find((o) => o.value === value)?.label || placeholder;
-
-//   return (
-//     <View style={[styles.fieldContainer, style]}>
-//       <Text style={styles.fieldLabel}>
-//         {label} {required && <Text style={styles.requiredStar}>*</Text>}
-//       </Text>
-//       <TouchableOpacity style={styles.dropdown} onPress={() => setModalVisible(true)}>
-//         <Text style={value ? styles.dropdownText : styles.dropdownPlaceholder}>{displayValue}</Text>
-//         <Ionicons name="chevron-down" size={18} color="#94A3B8" />
-//       </TouchableOpacity>
-//       <Modal visible={modalVisible} transparent animationType="fade">
-//         <View style={styles.modalOverlay}>
-//           <View style={styles.modalContent}>
-//             <Text style={styles.modalTitle}>{label}</Text>
-//             <FlatList
-//               data={options}
-//               keyExtractor={(item) => String(item.value)}
-//               renderItem={({ item }) => (
-//                 <TouchableOpacity
-//                   style={styles.modalItem}
-//                   onPress={() => {
-//                     onSelect(item.value);
-//                     setModalVisible(false);
-//                   }}
-//                 >
-//                   <Text style={styles.modalItemText}>{item.label}</Text>
-//                   {item.value === value && <Ionicons name="checkmark" size={20} color="#0C1A22" />}
-//                 </TouchableOpacity>
-//               )}
-//             />
-//             <TouchableOpacity style={styles.modalCancel} onPress={() => setModalVisible(false)}>
-//               <Text style={styles.modalCancelText}>Cancel</Text>
-//             </TouchableOpacity>
-//           </View>
-//         </View>
-//       </Modal>
-//     </View>
-//   );
-// };
-
-// const DateField = ({ label, value, onChange, required, style }) => {
-//   const [showPicker, setShowPicker] = useState(false);
-//   const [tempDate, setTempDate] = useState(value ? new Date(value) : new Date());
-
-//   const handleConfirm = (event, selectedDate) => {
-//     setShowPicker(false);
-//     if (selectedDate) {
-//       const dateStr = selectedDate.toISOString().split("T")[0];
-//       onChange(dateStr);
-//     }
-//   };
-
-//   return (
-//     <View style={[styles.fieldContainer, style]}>
-//       <Text style={styles.fieldLabel}>
-//         {label} {required && <Text style={styles.requiredStar}>*</Text>}
-//       </Text>
-//       <TouchableOpacity style={styles.dropdown} onPress={() => setShowPicker(true)}>
-//         <Text style={value ? styles.dropdownText : styles.dropdownPlaceholder}>
-//           {value || "Select date"}
-//         </Text>
-//         <Ionicons name="calendar" size={18} color="#94A3B8" />
-//       </TouchableOpacity>
-//       {showPicker && (
-//         <DateTimePicker
-//           value={tempDate}
-//           mode="date"
-//           display="default"
-//           onChange={handleConfirm}
-//         />
-//       )}
-//     </View>
-//   );
-// };
-
-// // ─── Step 1: Personal Information ────────────────────────────────────────────
-// const StepPersonalInfo = ({ form, setForm }) => {
-//   return (
-//     <View style={styles.stepContainer}>
-//       <Text style={styles.stepTitle}>Personal Information</Text>
-//       <Field label="Admission Number" value={form.admission_number} onChange={(v) => setForm({ ...form, admission_number: v })} />
-//       <View style={styles.row}>
-//         <Field label="First Name" value={form.first_name} onChange={(v) => setForm({ ...form, first_name: v })} required style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Last Name" value={form.last_name} onChange={(v) => setForm({ ...form, last_name: v })} required style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <DateField label="Date of Birth" value={form.date_of_birth} onChange={(v) => setForm({ ...form, date_of_birth: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <DropdownField
-//           label="Gender"
-//           value={form.gender}
-//           onSelect={(v) => setForm({ ...form, gender: v })}
-//           options={[
-//             { value: "Male", label: "Male" },
-//             { value: "Female", label: "Female" },
-//             { value: "Other", label: "Other" },
-//           ]}
-//           placeholder="Select gender"
-//           style={{ flex: 1, marginLeft: 8 }}
-//         />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="UID Number" value={form.uid_number} onChange={(v) => setForm({ ...form, uid_number: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Aadhar Card Number" value={form.aadhar_card} onChange={(v) => setForm({ ...form, aadhar_card: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Weight (kg)" value={form.weight} onChange={(v) => setForm({ ...form, weight: v })} keyboardType="numeric" style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Height (cm)" value={form.height} onChange={(v) => setForm({ ...form, height: v })} keyboardType="numeric" style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//     </View>
-//   );
-// };
-
-// // ─── Step 2: Personal Details ────────────────────────────────────────────────
-// const StepPersonalDetails = ({ form, setForm, houses }) => {
-//   return (
-//     <View style={styles.stepContainer}>
-//       <Text style={styles.stepTitle}>Personal Details</Text>
-//       <View style={styles.row}>
-//         <Field label="PEN Number" value={form.pen_number} onChange={(v) => setForm({ ...form, pen_number: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Apaar ID" value={form.apaar_id} onChange={(v) => setForm({ ...form, apaar_id: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Place of Birth" value={form.place_of_birth} onChange={(v) => setForm({ ...form, place_of_birth: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Mother Tongue" value={form.mother_tongue} onChange={(v) => setForm({ ...form, mother_tongue: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Religion" value={form.religion} onChange={(v) => setForm({ ...form, religion: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Category" value={form.category} onChange={(v) => setForm({ ...form, category: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Caste" value={form.caste} onChange={(v) => setForm({ ...form, caste: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Sub Caste" value={form.sub_caste} onChange={(v) => setForm({ ...form, sub_caste: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Nationality" value={form.nationality} onChange={(v) => setForm({ ...form, nationality: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="State" value={form.state} onChange={(v) => setForm({ ...form, state: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Country" value={form.country} onChange={(v) => setForm({ ...form, country: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Blood Group" value={form.blood_group} onChange={(v) => setForm({ ...form, blood_group: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <DropdownField
-//         label="House"
-//         value={form.house_id}
-//         onSelect={(v) => setForm({ ...form, house_id: v })}
-//         options={[{ value: "", label: "Unassigned" }, ...houses.map((h) => ({ value: h.house_id, label: h.name }))]}
-//         placeholder="Select house"
-//       />
-//     </View>
-//   );
-// };
-
-// // ─── Step 3: Academic Details ─────────────────────────────────────────────────
-// const StepAcademic = ({ form, setForm, classes, sections }) => {
-//   return (
-//     <View style={styles.stepContainer}>
-//       <Text style={styles.stepTitle}>Academic Details</Text>
-//       <View style={styles.row}>
-//         <DropdownField
-//           label="Class"
-//           value={form.class_id}
-//           onSelect={(v) => {
-//             setForm({ ...form, class_id: v, section_id: "" });
-//           }}
-//           options={classes.map((c) => ({ value: c.class_id, label: c.class_name }))}
-//           placeholder="Select class"
-//           required
-//           style={{ flex: 1, marginRight: 8 }}
-//         />
-//         <DropdownField
-//           label="Section"
-//           value={form.section_id}
-//           onSelect={(v) => setForm({ ...form, section_id: v })}
-//           options={sections.map((s) => ({ value: s.section_id, label: s.name }))}
-//           placeholder={form.class_id ? "Select section" : "Select class first"}
-//           required
-//           style={{ flex: 1, marginLeft: 8 }}
-//         />
-//       </View>
-//       <View style={styles.row}>
-//         <DateField label="Admission Date" value={form.admission_date} onChange={(v) => setForm({ ...form, admission_date: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <DropdownField
-//           label="Admission Type"
-//           value={form.admission_type}
-//           onSelect={(v) => setForm({ ...form, admission_type: v })}
-//           options={[
-//             { value: "Fresh", label: "Fresh" },
-//             { value: "Regular", label: "Regular" },
-//             { value: "Re-Admission", label: "Re-Admission" },
-//           ]}
-//           placeholder="Select type"
-//           style={{ flex: 1, marginLeft: 8 }}
-//         />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Roll Number" value={form.roll_number} onChange={(v) => setForm({ ...form, roll_number: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <DropdownField
-//           label="Status"
-//           value={form.status}
-//           onSelect={(v) => setForm({ ...form, status: v })}
-//           options={[
-//             { value: "Active", label: "Active" },
-//             { value: "Inactive", label: "Inactive" },
-//           ]}
-//           placeholder="Select status"
-//           style={{ flex: 1, marginLeft: 8 }}
-//         />
-//       </View>
-//     </View>
-//   );
-// };
-
-// // ─── Step 4: Family & Contact + Fees ─────────────────────────────────────────
-// const StepFamilyContact = ({ form, setForm }) => {
-//   return (
-//     <View style={styles.stepContainer}>
-//       <Text style={styles.stepTitle}>Family & Contact</Text>
-//       <View style={styles.row}>
-//         <Field label="Father's Name" value={form.father_name} onChange={(v) => setForm({ ...form, father_name: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Mother's Name" value={form.mother_name} onChange={(v) => setForm({ ...form, mother_name: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Guardian's Name" value={form.guardian_name} onChange={(v) => setForm({ ...form, guardian_name: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Email" value={form.email} onChange={(v) => setForm({ ...form, email: v })} keyboardType="email-address" style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Father's Occupation" value={form.father_occupation} onChange={(v) => setForm({ ...form, father_occupation: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Mother's Occupation" value={form.mother_occupation} onChange={(v) => setForm({ ...form, mother_occupation: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Phone Number" value={form.phone_number} onChange={(v) => setForm({ ...form, phone_number: v })} keyboardType="phone-pad" style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Alternate Number" value={form.alternate_number} onChange={(v) => setForm({ ...form, alternate_number: v })} keyboardType="phone-pad" style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Last School Attended" value={form.last_school_attended} onChange={(v) => setForm({ ...form, last_school_attended: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Last School Class" value={form.last_school_class} onChange={(v) => setForm({ ...form, last_school_class: v })} style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <View style={styles.row}>
-//         <Field label="Class Joined" value={form.class_joined} onChange={(v) => setForm({ ...form, class_joined: v })} style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Family Annual Income" value={form.family_annual_income} onChange={(v) => setForm({ ...form, family_annual_income: v })} keyboardType="numeric" style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <Field label="Address" value={form.address} onChange={(v) => setForm({ ...form, address: v })} multiline style={{ height: 80, textAlignVertical: "top" }} />
-
-//       <Text style={[styles.stepTitle, { marginTop: 16 }]}>Fees</Text>
-//       <View style={styles.row}>
-//         <Field label="Fees" value={form.fees} onChange={(v) => setForm({ ...form, fees: v })} keyboardType="numeric" style={{ flex: 1, marginRight: 8 }} />
-//         <Field label="Previous Year Fees" value={form.previous_year_fees} onChange={(v) => setForm({ ...form, previous_year_fees: v })} keyboardType="numeric" style={{ flex: 1, marginLeft: 8 }} />
-//       </View>
-//       <Field label="Library Fine" value={form.library_fine} onChange={(v) => setForm({ ...form, library_fine: v })} keyboardType="numeric" />
-//     </View>
-//   );
-// };
-
-// // ─── Main Component ───────────────────────────────────────────────────────────
-// export default function EditStudentScreen({ navigation, route }) {
-//   const studentId = route.params?.studentId;
-//   const schoolId = route.params?.schoolId || 1;
-
-//   // ─── State ──────────────────────────────────────────────
-//   const [currentStep, setCurrentStep] = useState(1);
-//   const [loading, setLoading] = useState(true);
-//   const [submitting, setSubmitting] = useState(false);
-//   const [classes, setClasses] = useState([]);
-//   const [sections, setSections] = useState([]);
-//   const [houses, setHouses] = useState([]);
-//   const [confirmOpen, setConfirmOpen] = useState(false);
-//   const [form, setForm] = useState({
-//     admission_number: "",
-//     first_name: "",
-//     last_name: "",
-//     date_of_birth: "",
-//     gender: "",
-//     uid_number: "",
-//     aadhar_card: "",
-//     weight: "",
-//     height: "",
-//     pen_number: "",
-//     apaar_id: "",
-//     place_of_birth: "",
-//     mother_tongue: "",
-//     religion: "",
-//     category: "",
-//     caste: "",
-//     sub_caste: "",
-//     nationality: "",
-//     state: "",
-//     country: "",
-//     blood_group: "",
-//     house_id: "",
-//     class_id: "",
-//     section_id: "",
-//     admission_date: "",
-//     admission_type: "",
-//     roll_number: "",
-//     status: "Active",
-//     father_name: "",
-//     mother_name: "",
-//     guardian_name: "",
-//     father_occupation: "",
-//     mother_occupation: "",
-//     phone_number: "",
-//     alternate_number: "",
-//     email: "",
-//     address: "",
-//     last_school_attended: "",
-//     last_school_class: "",
-//     class_joined: "",
-//     family_annual_income: "",
-//     fees: "",
-//     previous_year_fees: "",
-//     library_fine: "",
-//     left_in_session_id: "",
-//   });
-
-//   // ─── Fetch Student Data ─────────────────────────────────
-//   useEffect(() => {
-//     const fetchStudent = async () => {
-//       try {
-//         const studentRes = await fetch(`${API_URL}/students/${studentId}`);
-//         const studentData = await studentRes.json();
-
-//         // Format dates
-//         const fmt = (d) => (d ? d.slice(0, 10) : "");
-
-//         setForm({
-//           admission_number: studentData.admission_number || "",
-//           first_name: studentData.first_name || "",
-//           last_name: studentData.last_name || "",
-//           date_of_birth: fmt(studentData.date_of_birth),
-//           gender: studentData.gender || "",
-//           uid_number: studentData.uid_number || "",
-//           aadhar_card: studentData.aadhar_card || "",
-//           weight: studentData.weight ? String(studentData.weight) : "",
-//           height: studentData.height ? String(studentData.height) : "",
-//           pen_number: studentData.pen_number || "",
-//           apaar_id: studentData.apaar_id || "",
-//           place_of_birth: studentData.place_of_birth || "",
-//           mother_tongue: studentData.mother_tongue || "",
-//           religion: studentData.religion || "",
-//           category: studentData.category || "",
-//           caste: studentData.caste || "",
-//           sub_caste: studentData.sub_caste || "",
-//           nationality: studentData.nationality || "",
-//           state: studentData.state || "",
-//           country: studentData.country || "",
-//           blood_group: studentData.blood_group || "",
-//           house_id: studentData.house_id || "",
-//           class_id: studentData.class_id || "",
-//           section_id: studentData.section_id || "",
-//           admission_date: fmt(studentData.admission_date),
-//           admission_type: studentData.admission_type || "",
-//           roll_number: studentData.roll_number || "",
-//           status: studentData.status === "inactive" ? "Inactive" : "Active",
-//           father_name: studentData.father_name || "",
-//           mother_name: studentData.mother_name || "",
-//           guardian_name: studentData.guardian_name || "",
-//           father_occupation: studentData.father_occupation || "",
-//           mother_occupation: studentData.mother_occupation || "",
-//           phone_number: studentData.phone_number || "",
-//           alternate_number: studentData.alternate_number || "",
-//           email: studentData.email || "",
-//           address: studentData.address || "",
-//           last_school_attended: studentData.last_school_attended || "",
-//           last_school_class: studentData.last_school_class || "",
-//           class_joined: studentData.class_joined || "",
-//           family_annual_income: studentData.family_annual_income ? String(studentData.family_annual_income) : "",
-//           fees: studentData.fees ? String(studentData.fees) : "",
-//           previous_year_fees: studentData.previous_year_fees ? String(studentData.previous_year_fees) : "",
-//           library_fine: studentData.library_fine ? String(studentData.library_fine) : "",
-//           left_in_session_id: studentData.left_in_session_id || "",
-//         });
-
-//         // Fetch classes
-//         const classesRes = await fetch(`${API_URL}/classes?school_id=${studentData.school_id || schoolId}`);
-//         const classesData = await classesRes.json();
-//         setClasses(Array.isArray(classesData) ? classesData : []);
-
-//         // Fetch houses
-//         const housesRes = await fetch(`${API_URL}/houses`);
-//         const housesData = await housesRes.json();
-//         setHouses(Array.isArray(housesData) ? housesData : []);
-//       } catch (error) {
-//         Alert.alert("Error", "Failed to load student data.");
-//       } finally {
-//         setLoading(false);
-//       }
-//     };
-//     fetchStudent();
-//   }, [studentId, schoolId]);
-
-//   // ─── Update sections when class changes ──────────────────
-//   useEffect(() => {
-//     const cls = classes.find((c) => c.class_id === form.class_id);
-//     setSections(cls?.sections || []);
-//   }, [form.class_id, classes]);
-
-//   // ─── Step Validation ─────────────────────────────────────
-//   const validateStep = () => {
-//     switch (currentStep) {
-//       case 1:
-//         if (!form.first_name.trim() || !form.last_name.trim()) {
-//           Alert.alert("Required", "First name and last name are required.");
-//           return false;
-//         }
-//         return true;
-//       case 3:
-//         if (!form.class_id || !form.section_id) {
-//           Alert.alert("Required", "Please select both class and section.");
-//           return false;
-//         }
-//         return true;
-//       default:
-//         return true;
-//     }
-//   };
-
-//   // ─── Navigation ──────────────────────────────────────────
-//   const goToNext = () => {
-//     if (validateStep()) {
-//       if (currentStep < 4) setCurrentStep(currentStep + 1);
-//     }
-//   };
-
-//   const goToBack = () => {
-//     if (currentStep > 1) setCurrentStep(currentStep - 1);
-//   };
-
-//   // ─── Submit ──────────────────────────────────────────────
-//   const handleSubmit = () => {
-//     if (!validateStep()) return;
-//     setConfirmOpen(true);
-//   };
-
-//   const confirmUpdate = async () => {
-//     setConfirmOpen(false);
-//     setSubmitting(true);
-//     try {
-//       const payload = {
-//         ...form,
-//         weight: form.weight || null,
-//         height: form.height || null,
-//         previous_year_fees: form.previous_year_fees || null,
-//         library_fine: form.library_fine || null,
-//         fees: form.fees || null,
-//         family_annual_income: form.family_annual_income || null,
-//         left_in_session_id: form.left_in_session_id || null,
-//       };
-//       const response = await fetch(`${API_URL}/students/${studentId}`, {
-//         method: "PUT",
-//         headers: { "Content-Type": "application/json" },
-//         body: JSON.stringify(payload),
-//       });
-//       if (!response.ok) throw new Error("Failed to update student");
-//       Alert.alert("Success", "Student updated successfully.");
-//       navigation.goBack();
-//     } catch (error) {
-//       Alert.alert("Error", "Failed to update student.");
-//     } finally {
-//       setSubmitting(false);
-//     }
-//   };
-
-//   // ─── Render Step ─────────────────────────────────────────
-//   const renderStep = () => {
-//     switch (currentStep) {
-//       case 1:
-//         return <StepPersonalInfo form={form} setForm={setForm} />;
-//       case 2:
-//         return <StepPersonalDetails form={form} setForm={setForm} houses={houses} />;
-//       case 3:
-//         return <StepAcademic form={form} setForm={setForm} classes={classes} sections={sections} />;
-//       case 4:
-//         return <StepFamilyContact form={form} setForm={setForm} />;
-//       default:
-//         return null;
-//     }
-//   };
-
-//   // ─── Loading State ──────────────────────────────────────
-//   if (loading) {
-//     return (
-//       <SafeAreaView style={[styles.container, styles.center]}>
-//         <ActivityIndicator size="large" color="#0C1A22" />
-//         <Text style={{ marginTop: 16, color: "#6b7280" }}>Loading student data...</Text>
-//       </SafeAreaView>
-//     );
-//   }
-
-//   // ─── Main Render ─────────────────────────────────────────
-//   return (
-//     <SafeAreaView style={styles.container}>
-//       <View style={styles.header}>
-//         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-//           <Ionicons name="arrow-back" size={26} color="#111827" />
-//         </TouchableOpacity>
-//         <Text style={styles.headerTitle}>Edit Student</Text>
-//       </View>
-
-//       {/* Step progress */}
-//       <View style={styles.progressContainer}>
-//         {[1, 2, 3, 4].map((step) => (
-//           <View key={step} style={styles.progressItem}>
-//             <View style={[styles.progressDot, currentStep >= step && styles.progressDotActive]} />
-//             {step < 4 && <View style={[styles.progressLine, currentStep > step && styles.progressLineActive]} />}
-//           </View>
-//         ))}
-//       </View>
-//       <Text style={styles.progressLabel}>Step {currentStep} of 4</Text>
-
-//       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-//         {renderStep()}
-//         <View style={styles.buttonRow}>
-//           {currentStep > 1 && (
-//             <TouchableOpacity style={[styles.button, styles.backButtonNav]} onPress={goToBack}>
-//               <Text style={styles.buttonText}>Back</Text>
-//             </TouchableOpacity>
-//           )}
-//           {currentStep < 4 ? (
-//             <TouchableOpacity style={[styles.button, styles.nextButton]} onPress={goToNext}>
-//               <Text style={styles.buttonText}>Next</Text>
-//             </TouchableOpacity>
-//           ) : (
-//             <TouchableOpacity style={[styles.button, styles.submitButton]} onPress={handleSubmit} disabled={submitting}>
-//               {submitting ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.buttonText}>Update</Text>}
-//             </TouchableOpacity>
-//           )}
-//         </View>
-//       </ScrollView>
-
-//       {/* ─── Confirmation Modal ───────────────────────────── */}
-//       <Modal visible={confirmOpen} transparent animationType="fade">
-//         <View style={styles.modalOverlay}>
-//           <View style={styles.modalContent}>
-//             <Text style={styles.modalTitle}>Confirm Update</Text>
-//             <Text style={styles.modalMessage}>Are you sure you want to update this student's information?</Text>
-//             <View style={styles.modalActions}>
-//               <TouchableOpacity style={[styles.modalButton, styles.cancelModalButton]} onPress={() => setConfirmOpen(false)}>
-//                 <Text style={styles.cancelButtonText}>Cancel</Text>
-//               </TouchableOpacity>
-//               <TouchableOpacity style={[styles.modalButton, styles.confirmModalButton]} onPress={confirmUpdate}>
-//                 <Text style={styles.confirmButtonText}>Update</Text>
-//               </TouchableOpacity>
-//             </View>
-//           </View>
-//         </View>
-//       </Modal>
-//     </SafeAreaView>
-//   );
-// }
-
-// // ─── Styles (reuse from AddStudentScreen) ────────────────────────────────────
-// const styles = StyleSheet.create({
-//   container: {
-//     flex: 1,
-//     backgroundColor: "#f4f7fb",
-//   },
-//   center: {
-//     justifyContent: "center",
-//     alignItems: "center",
-//   },
-//   header: {
-//     flexDirection: "row",
-//     alignItems: "center",
-//     backgroundColor: "#fff",
-//     paddingHorizontal: 16,
-//     paddingVertical: 14,
-//     borderBottomWidth: 1,
-//     borderBottomColor: "#E2E8F0",
-//   },
-//   backButton: {
-//     marginRight: 12,
-//   },
-//   headerTitle: {
-//     fontSize: 20,
-//     fontWeight: "700",
-//     color: "#0C1A22",
-//   },
-//   progressContainer: {
-//     flexDirection: "row",
-//     justifyContent: "center",
-//     alignItems: "center",
-//     paddingVertical: 16,
-//     backgroundColor: "#fff",
-//   },
-//   progressItem: {
-//     flexDirection: "row",
-//     alignItems: "center",
-//   },
-//   progressDot: {
-//     width: 12,
-//     height: 12,
-//     borderRadius: 6,
-//     backgroundColor: "#E2E8F0",
-//   },
-//   progressDotActive: {
-//     backgroundColor: "#0C1A22",
-//   },
-//   progressLine: {
-//     width: 30,
-//     height: 2,
-//     backgroundColor: "#E2E8F0",
-//     marginHorizontal: 4,
-//   },
-//   progressLineActive: {
-//     backgroundColor: "#0C1A22",
-//   },
-//   progressLabel: {
-//     textAlign: "center",
-//     fontSize: 14,
-//     color: "#64748B",
-//     paddingVertical: 4,
-//     backgroundColor: "#fff",
-//   },
-//   scrollContent: {
-//     padding: 16,
-//     paddingBottom: 40,
-//   },
-//   stepContainer: {
-//     backgroundColor: "#fff",
-//     borderRadius: 12,
-//     padding: 16,
-//     marginBottom: 16,
-//     borderWidth: 1,
-//     borderColor: "#E2E8F0",
-//   },
-//   stepTitle: {
-//     fontSize: 18,
-//     fontWeight: "700",
-//     color: "#0C1A22",
-//     marginBottom: 16,
-//     borderBottomWidth: 1,
-//     borderBottomColor: "#E2E8F0",
-//     paddingBottom: 8,
-//   },
-//   row: {
-//     flexDirection: "row",
-//   },
-//   fieldContainer: {
-//     marginBottom: 12,
-//   },
-//   fieldLabel: {
-//     fontSize: 14,
-//     fontWeight: "600",
-//     color: "#1e293b",
-//     marginBottom: 4,
-//   },
-//   requiredStar: {
-//     color: "#EF4444",
-//   },
-//   fieldInput: {
-//     borderWidth: 1,
-//     borderColor: "#CBD5E1",
-//     borderRadius: 8,
-//     paddingHorizontal: 12,
-//     paddingVertical: 10,
-//     fontSize: 14,
-//     backgroundColor: "#fff",
-//     color: "#0C1A22",
-//   },
-//   dropdown: {
-//     flexDirection: "row",
-//     justifyContent: "space-between",
-//     alignItems: "center",
-//     borderWidth: 1,
-//     borderColor: "#CBD5E1",
-//     borderRadius: 8,
-//     paddingHorizontal: 12,
-//     paddingVertical: 10,
-//     backgroundColor: "#fff",
-//   },
-//   dropdownText: {
-//     fontSize: 14,
-//     color: "#0C1A22",
-//   },
-//   dropdownPlaceholder: {
-//     fontSize: 14,
-//     color: "#94A3B8",
-//   },
-//   modalOverlay: {
-//     flex: 1,
-//     backgroundColor: "rgba(0,0,0,0.5)",
-//     justifyContent: "center",
-//     alignItems: "center",
-//     padding: 20,
-//   },
-//   modalContent: {
-//     backgroundColor: "#fff",
-//     borderRadius: 16,
-//     padding: 20,
-//     width: width - 40,
-//   },
-//   modalTitle: {
-//     fontSize: 18,
-//     fontWeight: "700",
-//     color: "#0C1A22",
-//     marginBottom: 12,
-//     textAlign: "center",
-//   },
-//   modalMessage: {
-//     fontSize: 15,
-//     color: "#475569",
-//     textAlign: "center",
-//     marginBottom: 16,
-//   },
-//   modalItem: {
-//     flexDirection: "row",
-//     justifyContent: "space-between",
-//     alignItems: "center",
-//     paddingVertical: 12,
-//     borderBottomWidth: 1,
-//     borderBottomColor: "#F1F5F9",
-//   },
-//   modalItemText: {
-//     fontSize: 16,
-//     color: "#0C1A22",
-//   },
-//   modalCancel: {
-//     paddingVertical: 12,
-//     marginTop: 8,
-//   },
-//   modalCancelText: {
-//     fontSize: 16,
-//     color: "#EF4444",
-//     textAlign: "center",
-//     fontWeight: "600",
-//   },
-//   modalActions: {
-//     flexDirection: "row",
-//     justifyContent: "flex-end",
-//     gap: 12,
-//   },
-//   modalButton: {
-//     paddingHorizontal: 20,
-//     paddingVertical: 10,
-//     borderRadius: 8,
-//     minWidth: 80,
-//     alignItems: "center",
-//   },
-//   cancelModalButton: {
-//     backgroundColor: "#F1F5F9",
-//   },
-//   cancelButtonText: {
-//     color: "#475569",
-//     fontWeight: "600",
-//   },
-//   confirmModalButton: {
-//     backgroundColor: "#0C1A22",
-//   },
-//   confirmButtonText: {
-//     color: "#fff",
-//     fontWeight: "600",
-//   },
-//   buttonRow: {
-//     flexDirection: "row",
-//     justifyContent: "space-between",
-//     marginTop: 8,
-//   },
-//   button: {
-//     paddingHorizontal: 24,
-//     paddingVertical: 12,
-//     borderRadius: 8,
-//     minWidth: 100,
-//     alignItems: "center",
-//   },
-//   backButtonNav: {
-//     backgroundColor: "#F1F5F9",
-//   },
-//   nextButton: {
-//     backgroundColor: "#0C1A22",
-//   },
-//   submitButton: {
-//     backgroundColor: "#0C1A22",
-//     flex: 1,
-//     marginLeft: "auto",
-//   },
-//   buttonText: {
-//     fontSize: 16,
-//     fontWeight: "600",
-//     color: "#fff",
-//   },
-// });
-
-// ===============
 
 
 // screens/student/EditStudentScreen.js
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import {
   View,
   Text,
@@ -850,15 +24,65 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthContext } from "../../context/AuthContext";
 import { API_URL } from "@env";
 
 const { width } = Dimensions.get("window");
 
+// ─── Constants ──────────────────────────────────────────────
+const WING_OPTIONS = ["Army Wing", "Air Wing", "Scouts and Guides", "RSP"];
+const WING_CLASSES = ["8", "9", "10"];
+const JUNIOR_HOUSE_NAMES = ["Pelvat", "Coppel", "Dufresne"];
+const SENIOR_HOUSE_NAMES = ["S.F.S.", "Don Bosco"];
+
+// Fields that should be auto-uppercased on input
+const UPPERCASE_FIELDS = new Set([
+  "first_name", "last_name", "father_name", "mother_name", "guardian_name",
+  "father_occupation", "mother_occupation", "address", "mother_tongue",
+  "religion", "caste", "sub_caste", "place_of_birth", "nationality",
+  "state", "country", "blood_group", "last_school_attended", "category"
+]);
+
+// Fields that only allow numeric input
+const NUMERIC_ONLY_FIELDS = new Set(["phone_number", "alternate_number", "aadhar_card"]);
+
+// Class teacher editable fields (restricted)
+const CLASS_TEACHER_FIELDS = new Set([
+  "address", "phone_number", "alternate_number", "guardian_name",
+  "email", "father_occupation", "mother_occupation", "height",
+  "weight", "roll_number", "wings", "blood_group"
+]);
+
 // ─── Helper Components ────────────────────────────────────
 
-const Field = ({ label, value, onChange, placeholder, keyboardType, required, style, multiline, editable, readonly }) => {
-  const isEditable = editable !== undefined ? editable : true;
-  
+const Field = ({
+  label,
+  value,
+  onChange,
+  placeholder,
+  keyboardType,
+  required,
+  style,
+  multiline,
+  editable = true,
+  autoCapitalize = "characters",
+  numericOnly = false,
+  maxLength,
+}) => {
+  const handleChange = (text) => {
+    let newText = text;
+    if (numericOnly) {
+      newText = text.replace(/\D/g, "");
+    }
+    if (maxLength && newText.length > maxLength) {
+      newText = newText.slice(0, maxLength);
+    }
+    if (autoCapitalize === "characters" && !numericOnly && !keyboardType?.includes("email")) {
+      newText = newText.toUpperCase();
+    }
+    onChange(newText);
+  };
+
   return (
     <View style={[styles.fieldContainer, style]}>
       <Text style={styles.fieldLabel}>
@@ -866,24 +90,35 @@ const Field = ({ label, value, onChange, placeholder, keyboardType, required, st
       </Text>
       <TextInput
         style={[
-          styles.fieldInput, 
+          styles.fieldInput,
           multiline && styles.textArea,
-          !isEditable && styles.readOnlyField
+          !editable && styles.readOnlyField,
         ]}
         value={value || ""}
-        onChangeText={onChange}
+        onChangeText={handleChange}
         placeholder={placeholder}
         placeholderTextColor="#94A3B8"
         keyboardType={keyboardType}
         multiline={multiline}
-        editable={isEditable}
-        selectTextOnFocus={isEditable}
+        editable={editable}
+        selectTextOnFocus={editable}
+        autoCapitalize={autoCapitalize}
+        maxLength={maxLength}
       />
     </View>
   );
 };
 
-const DropdownField = ({ label, value, onSelect, options, placeholder, required, style, editable = true }) => {
+const DropdownField = ({
+  label,
+  value,
+  onSelect,
+  options,
+  placeholder,
+  required,
+  style,
+  editable = true,
+}) => {
   const [modalVisible, setModalVisible] = useState(false);
   const displayValue = options.find((o) => o.value === value)?.label || placeholder;
 
@@ -892,40 +127,49 @@ const DropdownField = ({ label, value, onSelect, options, placeholder, required,
       <Text style={styles.fieldLabel}>
         {label} {required && <Text style={styles.requiredStar}>*</Text>}
       </Text>
-      <TouchableOpacity 
-        style={[styles.dropdown, !editable && styles.readOnlyField]} 
+      <TouchableOpacity
+        style={[styles.dropdown, !editable && styles.readOnlyField]}
         onPress={() => editable && setModalVisible(true)}
         disabled={!editable}
       >
-        <Text style={value ? styles.dropdownText : styles.dropdownPlaceholder}>{displayValue}</Text>
+        <Text style={value ? styles.dropdownText : styles.dropdownPlaceholder}>
+          {displayValue}
+        </Text>
         {editable && <Ionicons name="chevron-down" size={18} color="#94A3B8" />}
       </TouchableOpacity>
-      <Modal visible={modalVisible} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>{label}</Text>
-            <FlatList
-              data={options}
-              keyExtractor={(item) => String(item.value)}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={styles.modalItem}
-                  onPress={() => {
-                    onSelect(item.value);
-                    setModalVisible(false);
-                  }}
-                >
-                  <Text style={styles.modalItemText}>{item.label}</Text>
-                  {item.value === value && <Ionicons name="checkmark" size={20} color="#0C1A22" />}
-                </TouchableOpacity>
-              )}
-            />
-            <TouchableOpacity style={styles.modalCancel} onPress={() => setModalVisible(false)}>
-              <Text style={styles.modalCancelText}>Cancel</Text>
-            </TouchableOpacity>
+      {editable && (
+        <Modal visible={modalVisible} transparent animationType="fade">
+          <View style={styles.modalOverlay}>
+            <View style={styles.modalContent}>
+              <Text style={styles.modalTitle}>{label}</Text>
+              <FlatList
+                data={options}
+                keyExtractor={(item) => String(item.value)}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    style={styles.modalItem}
+                    onPress={() => {
+                      onSelect(item.value);
+                      setModalVisible(false);
+                    }}
+                  >
+                    <Text style={styles.modalItemText}>{item.label}</Text>
+                    {item.value === value && (
+                      <Ionicons name="checkmark" size={20} color="#0C1A22" />
+                    )}
+                  </TouchableOpacity>
+                )}
+              />
+              <TouchableOpacity
+                style={styles.modalCancel}
+                onPress={() => setModalVisible(false)}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
-      </Modal>
+        </Modal>
+      )}
     </View>
   );
 };
@@ -947,8 +191,8 @@ const DateField = ({ label, value, onChange, required, style, editable = true })
       <Text style={styles.fieldLabel}>
         {label} {required && <Text style={styles.requiredStar}>*</Text>}
       </Text>
-      <TouchableOpacity 
-        style={[styles.dropdown, !editable && styles.readOnlyField]} 
+      <TouchableOpacity
+        style={[styles.dropdown, !editable && styles.readOnlyField]}
         onPress={() => editable && setShowPicker(true)}
         disabled={!editable}
       >
@@ -978,10 +222,40 @@ const SectionHeader = ({ title }) => (
 
 // ─── Main Component ──────────────────────────────────────
 export default function EditStudentScreen({ navigation, route }) {
+  const { userData } = useContext(AuthContext);
   const studentId = route.params?.studentId;
-  const schoolId = route.params?.schoolId || 1;
+  const schoolIdFromRoute = route.params?.schoolId || 1;
 
-  // ─── State ──────────────────────────────────────────────
+  // ─── Role & Permissions ────────────────────────────────────
+  const role = userData?.role || "ADMIN";
+  const isPtiTeacher = userData?.is_pti_teacher || false;
+  const canEdit = userData?.canEdit || false;
+  const canStudentEdit = userData?.canStudentEdit || false;
+
+  const isAdminOrAccounts = ["ADMIN", "ACCOUNTANT", "VICE_PRINCIPAL", "SUPERVISOR"].includes(role);
+  const isTeacher = role === "TEACHER";
+  const isClassTeacher = isTeacher && !isPtiTeacher && !!userData?.class_teacher_class_id;
+  const isSubjectTeacher = isTeacher && !isPtiTeacher && !isClassTeacher;
+  const subjectTeacherBlocked = isSubjectTeacher && !canStudentEdit;
+  const classTeacherOnly = isClassTeacher && !canStudentEdit;
+
+  const canEditStudentRecord = isAdminOrAccounts
+    ? true
+    : isTeacher
+      ? canStudentEdit
+      : isPtiTeacher
+        ? canStudentEdit
+        : canEdit || canStudentEdit;
+
+  const isFieldEditable = (fieldName) => {
+    if (isAdminOrAccounts) return true;
+    if (isPtiTeacher) return ["weight", "height", "house_id"].includes(fieldName);
+    if (classTeacherOnly) return CLASS_TEACHER_FIELDS.has(fieldName);
+    if (subjectTeacherBlocked) return false;
+    return false;
+  };
+
+  // ─── State ──────────────────────────────────────────────────
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [classes, setClasses] = useState([]);
@@ -989,8 +263,8 @@ export default function EditStudentScreen({ navigation, route }) {
   const [houses, setHouses] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [requestingEdit, setRequestingEdit] = useState(false);
   const [form, setForm] = useState({
-    // Personal Information
     admission_number: "",
     first_name: "",
     last_name: "",
@@ -1000,7 +274,6 @@ export default function EditStudentScreen({ navigation, route }) {
     aadhar_card: "",
     weight: "",
     height: "",
-    // Personal Details
     pen_number: "",
     apaar_id: "",
     place_of_birth: "",
@@ -1014,7 +287,6 @@ export default function EditStudentScreen({ navigation, route }) {
     country: "",
     blood_group: "",
     house_id: "",
-    // Academic Details
     class_id: "",
     section_id: "",
     admission_date: "",
@@ -1022,7 +294,9 @@ export default function EditStudentScreen({ navigation, route }) {
     roll_number: "",
     status: "Active",
     left_in_session_id: "",
-    // Family & Contact
+    wings: "",
+    seat_number: "",
+    board: "",
     father_name: "",
     mother_name: "",
     guardian_name: "",
@@ -1036,12 +310,12 @@ export default function EditStudentScreen({ navigation, route }) {
     last_school_class: "",
     class_joined: "",
     family_annual_income: "",
-    // Fees
     fees: "",
     previous_year_fees: "",
     library_fine: "",
-    previous_year_balance: "",
-    balance_fees: "",
+    previous_year_balance: "0",
+    balance_fees: "0",
+    school_id: schoolIdFromRoute,
   });
 
   // ─── Decrypt Fields ─────────────────────────────────────
@@ -1060,36 +334,23 @@ export default function EditStudentScreen({ navigation, route }) {
     }
   };
 
-  const decryptAadhar = async (token) => {
-    if (!token) return token;
-    if (!token.includes(".")) return token;
-    try {
-      const result = await decryptFields([{ __val: token }], ["__val"]);
-      return result[0]?.__val ?? null;
-    } catch {
-      return null;
-    }
-  };
-
   // ─── Fetch Student Data ─────────────────────────────────
   useEffect(() => {
     const fetchStudent = async () => {
       try {
-        // Fetch student
         const studentRes = await fetch(`${API_URL}/students/${studentId}`);
         const studentData = await studentRes.json();
 
-        // Decrypt sensitive fields
         const decrypted = await decryptFields(
           [studentData],
           ["phone_number", "alternate_number", "email", "aadhar_card"]
         );
         const decryptedData = decrypted[0] || studentData;
 
-        // Format dates
         const fmt = (d) => (d ? d.slice(0, 10) : "");
 
-        setForm({
+        setForm((prev) => ({
+          ...prev,
           admission_number: decryptedData.admission_number || "",
           first_name: decryptedData.first_name || "",
           last_name: decryptedData.last_name || "",
@@ -1118,7 +379,12 @@ export default function EditStudentScreen({ navigation, route }) {
           admission_type: decryptedData.admission_type || "",
           roll_number: decryptedData.roll_number || "",
           status: decryptedData.status === "inactive" ? "Inactive" : "Active",
-          left_in_session_id: decryptedData.left_in_session_id ? String(decryptedData.left_in_session_id) : "",
+          left_in_session_id: decryptedData.left_in_session_id
+            ? String(decryptedData.left_in_session_id)
+            : "",
+          wings: decryptedData.wings || "",
+          seat_number: decryptedData.seat_number || "",
+          board: decryptedData.board || "",
           father_name: decryptedData.father_name || "",
           mother_name: decryptedData.mother_name || "",
           guardian_name: decryptedData.guardian_name || "",
@@ -1131,25 +397,30 @@ export default function EditStudentScreen({ navigation, route }) {
           last_school_attended: decryptedData.last_school_attended || "",
           last_school_class: decryptedData.last_school_class || "",
           class_joined: decryptedData.class_joined || "",
-          family_annual_income: decryptedData.family_annual_income ? String(decryptedData.family_annual_income) : "",
+          family_annual_income: decryptedData.family_annual_income
+            ? String(decryptedData.family_annual_income)
+            : "",
           fees: decryptedData.fees ? String(decryptedData.fees) : "",
-          previous_year_fees: decryptedData.previous_year_fees ? String(decryptedData.previous_year_fees) : "",
+          previous_year_fees: decryptedData.previous_year_fees
+            ? String(decryptedData.previous_year_fees)
+            : "",
           library_fine: decryptedData.library_fine ? String(decryptedData.library_fine) : "",
-          previous_year_balance: decryptedData.previous_year_balance ? String(decryptedData.previous_year_balance) : "0",
+          previous_year_balance: decryptedData.previous_year_balance
+            ? String(decryptedData.previous_year_balance)
+            : "0",
           balance_fees: decryptedData.balance_fees ? String(decryptedData.balance_fees) : "0",
-        });
+          school_id: decryptedData.school_id || schoolIdFromRoute,
+        }));
 
-        // Fetch classes
-        const classesRes = await fetch(`${API_URL}/classes?school_id=${decryptedData.school_id || schoolId}`);
+        const schoolIdToFetch = decryptedData.school_id || schoolIdFromRoute;
+        const classesRes = await fetch(`${API_URL}/classes?school_id=${schoolIdToFetch}`);
         const classesData = await classesRes.json();
         setClasses(Array.isArray(classesData) ? classesData : []);
 
-        // Fetch houses
         const housesRes = await fetch(`${API_URL}/houses`);
         const housesData = await housesRes.json();
         setHouses(Array.isArray(housesData) ? housesData : []);
 
-        // Fetch sessions
         const sessionsRes = await fetch(`${API_URL}/sessions`);
         const sessionsData = await sessionsRes.json();
         setSessions(Array.isArray(sessionsData) ? sessionsData : []);
@@ -1160,19 +431,78 @@ export default function EditStudentScreen({ navigation, route }) {
       }
     };
     fetchStudent();
-  }, [studentId, schoolId]);
+  }, [studentId, schoolIdFromRoute]);
 
   // ─── Update sections when class changes ──────────────────
   useEffect(() => {
-    const cls = classes.find((c) => c.class_id === form.class_id);
+    const cls = classes.find((c) => c.class_name === form.class_id);
     setSections(cls?.sections || []);
-    if (form.class_id && !cls?.sections?.find((s) => s.section_id === form.section_id)) {
+    if (form.class_id && !cls?.sections?.some((s) => s.name === form.section_id)) {
       setForm((prev) => ({ ...prev, section_id: "" }));
     }
   }, [form.class_id, classes]);
 
+  // ─── Filter houses based on school type ──────────────────
+  const filteredHouses = houses.filter((h) => {
+    const isJuniorCollege = String(form.school_id) === "4";
+    const allowedNames = isJuniorCollege ? SENIOR_HOUSE_NAMES : JUNIOR_HOUSE_NAMES;
+    return allowedNames.includes(h.name);
+  });
+
+  // ─── Handle field changes ──────────────────────────────────
+  const handleChange = (fieldName, value) => {
+    if (!isFieldEditable(fieldName)) return;
+
+    let finalValue = value;
+    if (NUMERIC_ONLY_FIELDS.has(fieldName)) {
+      finalValue = value.replace(/\D/g, "");
+    } else if (UPPERCASE_FIELDS.has(fieldName)) {
+      finalValue = value.toUpperCase();
+    }
+
+    setForm((prev) => ({
+      ...prev,
+      [fieldName]: finalValue,
+      ...(fieldName === "class_id" ? { section_id: "" } : {}),
+    }));
+  };
+
+  // ─── Request Edit Permission ──────────────────────────────
+  const handleRequestEditPermission = async () => {
+    if (!isTeacher) {
+      Alert.alert("Info", "You do not have permission to edit this student.");
+      return;
+    }
+    setRequestingEdit(true);
+    try {
+      const response = await fetch(`${API_URL}/staff/request-student-edit-permission`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ student_id: studentId }),
+      });
+      if (!response.ok) throw new Error("Request failed");
+      Alert.alert("Success", "Edit permission request sent to admin.");
+    } catch {
+      Alert.alert("Error", "Failed to send edit permission request.");
+    } finally {
+      setRequestingEdit(false);
+    }
+  };
+
   // ─── Submit ──────────────────────────────────────────────
   const handleSubmit = () => {
+    if (isAdminOrAccounts) {
+      setConfirmOpen(true);
+      return;
+    }
+    if (!canEditStudentRecord && isTeacher) {
+      handleRequestEditPermission();
+      return;
+    }
+    if (!canEditStudentRecord) {
+      Alert.alert("Info", "You do not have permission to edit this student.");
+      return;
+    }
     setConfirmOpen(true);
   };
 
@@ -1180,29 +510,44 @@ export default function EditStudentScreen({ navigation, route }) {
     setConfirmOpen(false);
     setSubmitting(true);
     try {
-      const payload = {
-        ...form,
-        weight: form.weight || null,
-        height: form.height || null,
-        previous_year_fees: form.previous_year_fees || null,
-        library_fine: form.library_fine || null,
-        fees: form.fees || null,
-        family_annual_income: form.family_annual_income || null,
-        left_in_session_id: form.left_in_session_id || null,
-      };
+      let payload;
+      if (isPtiTeacher) {
+        payload = { weight: form.weight, height: form.height };
+      } else if (classTeacherOnly) {
+        payload = {};
+        CLASS_TEACHER_FIELDS.forEach((f) => {
+          if (form[f] !== undefined) payload[f] = form[f];
+        });
+      } else if (subjectTeacherBlocked) {
+        Alert.alert("Error", "Subject teachers cannot edit student data.");
+        setSubmitting(false);
+        return;
+      } else {
+        payload = { ...form };
+        ["weight", "height", "previous_year_fees", "library_fine", "fees", "family_annual_income"].forEach(
+          (f) => {
+            if (payload[f] === "") payload[f] = null;
+          }
+        );
+        if (payload.left_in_session_id === "") payload.left_in_session_id = null;
+        if (payload.seat_number === "") payload.seat_number = null;
+        if (payload.board === "") payload.board = null;
+        if (payload.wings === "") payload.wings = null;
+      }
+
       const response = await fetch(`${API_URL}/students/${studentId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
+      const result = await response.json();
       if (!response.ok) {
-        const errorData = await response.json();
-        if (errorData.status === "PENDING" || errorData.isPendingApproval) {
+        if (result.status === "PENDING" || result.isPendingApproval) {
           Alert.alert("Info", "Update request queued. An admin must approve the changes.");
           navigation.goBack();
           return;
         }
-        throw new Error(errorData.message || "Failed to update student");
+        throw new Error(result.message || "Failed to update student");
       }
       Alert.alert("Success", "Student updated successfully.");
       navigation.goBack();
@@ -1223,6 +568,9 @@ export default function EditStudentScreen({ navigation, route }) {
     );
   }
 
+  const showWings = WING_CLASSES.includes(String(form.class_id));
+  const showJuniorCollegeFields = ["11", "12"].includes(String(form.class_id));
+
   // ─── Main Render ─────────────────────────────────────────
   return (
     <SafeAreaView style={styles.container}>
@@ -1236,419 +584,556 @@ export default function EditStudentScreen({ navigation, route }) {
             <Ionicons name="arrow-back" size={26} color="#111827" />
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Edit Student</Text>
-          <TouchableOpacity style={styles.submitButton} onPress={handleSubmit} disabled={submitting}>
-            {submitting ? (
+          <TouchableOpacity
+            style={[
+              styles.submitButton,
+              (submitting || requestingEdit || subjectTeacherBlocked) && styles.submitButtonDisabled,
+            ]}
+            onPress={handleSubmit}
+            disabled={submitting || requestingEdit || subjectTeacherBlocked}
+          >
+            {submitting || requestingEdit ? (
               <ActivityIndicator size="small" color="#fff" />
             ) : (
-              <Text style={styles.submitButtonText}>Update</Text>
+              <Text style={styles.submitButtonText}>
+                {!canEditStudentRecord && isTeacher ? "Request Edit" : "Update"}
+              </Text>
             )}
           </TouchableOpacity>
         </View>
 
+        {/* Info alert – only for teachers without permission */}
+        {!canEditStudentRecord && isTeacher && (
+          <View style={styles.infoAlert}>
+            <Ionicons name="information-circle" size={20} color="#0284C7" />
+            <Text style={styles.infoAlertText}>
+              You can review this student record, but saving changes requires the
+              Student Edit permission from admin.
+            </Text>
+          </View>
+        )}
+
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          {/* ─── Personal Information ─── */}
-          <SectionHeader title="Personal Information" />
-          <View style={styles.card}>
-            <Field
-              label="Admission Number"
-              value={form.admission_number}
-              onChange={(v) => setForm({ ...form, admission_number: v })}
-            />
-
-            <View style={styles.row}>
-              <Field
-                label="First Name"
-                value={form.first_name}
-                onChange={(v) => setForm({ ...form, first_name: v })}
-                required
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Last Name"
-                value={form.last_name}
-                onChange={(v) => setForm({ ...form, last_name: v })}
-                required
-                style={styles.rowFieldRight}
-              />
+          {subjectTeacherBlocked ? (
+            <View style={styles.blockedContainer}>
+              <Text style={styles.blockedTitle}>View Only</Text>
+              <Text style={styles.blockedText}>
+                Subject teachers cannot edit student information. Only class teachers and PTI teachers can make changes.
+              </Text>
+              <TouchableOpacity style={styles.blockedButton} onPress={() => navigation.goBack()}>
+                <Text style={styles.blockedButtonText}>Go Back</Text>
+              </TouchableOpacity>
             </View>
+          ) : (
+            <>
+              {/* ─── Personal Information ─── */}
+              <SectionHeader title="Personal Information" />
+              <View style={styles.card}>
+                <Field
+                  label={["1", "2"].includes(String(form.school_id)) ? "Admission Number" : "Register Number (GR No.)"}
+                  value={form.admission_number}
+                  onChange={(v) => handleChange("admission_number", v)}
+                  editable={isFieldEditable("admission_number")}
+                  autoCapitalize="none"
+                />
 
-            <View style={styles.row}>
-              <DateField
-                label="Date of Birth"
-                value={form.date_of_birth}
-                onChange={(v) => setForm({ ...form, date_of_birth: v })}
-                style={styles.rowFieldLeft}
-              />
-              <DropdownField
-                label="Gender"
-                value={form.gender}
-                onSelect={(v) => setForm({ ...form, gender: v })}
-                options={[
-                  { value: "Male", label: "Male" },
-                  { value: "Female", label: "Female" },
-                  { value: "Other", label: "Other" },
-                ]}
-                placeholder="Select gender"
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <Field
+                    label="First Name"
+                    value={form.first_name}
+                    onChange={(v) => handleChange("first_name", v)}
+                    required
+                    editable={isFieldEditable("first_name")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Last Name / Surname"
+                    value={form.last_name}
+                    onChange={(v) => handleChange("last_name", v)}
+                    required
+                    editable={isFieldEditable("last_name")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="UID Number"
-                value={form.uid_number}
-                onChange={(v) => setForm({ ...form, uid_number: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Aadhar Card Number"
-                value={form.aadhar_card}
-                onChange={(v) => setForm({ ...form, aadhar_card: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <DateField
+                    label="Date of Birth"
+                    value={form.date_of_birth}
+                    onChange={(v) => handleChange("date_of_birth", v)}
+                    editable={isFieldEditable("date_of_birth")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <DropdownField
+                    label="Gender"
+                    value={form.gender}
+                    onSelect={(v) => handleChange("gender", v)}
+                    options={[
+                      { value: "Male", label: "Male" },
+                      { value: "Female", label: "Female" },
+                      { value: "Other", label: "Other" },
+                    ]}
+                    placeholder="Select gender"
+                    editable={isFieldEditable("gender")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Weight (kg)"
-                value={form.weight}
-                onChange={(v) => setForm({ ...form, weight: v })}
-                keyboardType="numeric"
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Height (cm)"
-                value={form.height}
-                onChange={(v) => setForm({ ...form, height: v })}
-                keyboardType="numeric"
-                style={styles.rowFieldRight}
-              />
-            </View>
-          </View>
+                <View style={styles.row}>
+                  <Field
+                    label="UID Number"
+                    value={form.uid_number}
+                    onChange={(v) => handleChange("uid_number", v)}
+                    editable={isFieldEditable("uid_number")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Aadhar Card Number"
+                    value={form.aadhar_card}
+                    onChange={(v) => handleChange("aadhar_card", v)}
+                    keyboardType="numeric"
+                    maxLength={12}
+                    numericOnly
+                    autoCapitalize="none"
+                    editable={isFieldEditable("aadhar_card")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-          {/* ─── Personal Details ─── */}
-          <SectionHeader title="Personal Details" />
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Field
-                label="PEN Number"
-                value={form.pen_number}
-                onChange={(v) => setForm({ ...form, pen_number: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Apaar ID"
-                value={form.apaar_id}
-                onChange={(v) => setForm({ ...form, apaar_id: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Weight (kg)"
+                    value={form.weight}
+                    onChange={(v) => handleChange("weight", v)}
+                    keyboardType="numeric"
+                    autoCapitalize="none"
+                    editable={isFieldEditable("weight")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Height (cm)"
+                    value={form.height}
+                    onChange={(v) => handleChange("height", v)}
+                    keyboardType="numeric"
+                    autoCapitalize="none"
+                    editable={isFieldEditable("height")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
+              </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Place of Birth"
-                value={form.place_of_birth}
-                onChange={(v) => setForm({ ...form, place_of_birth: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Mother Tongue"
-                value={form.mother_tongue}
-                onChange={(v) => setForm({ ...form, mother_tongue: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+              {/* ─── Personal Details ─── */}
+              <SectionHeader title="Personal Details" />
+              <View style={styles.card}>
+                <View style={styles.row}>
+                  <Field
+                    label="PEN Number"
+                    value={form.pen_number}
+                    onChange={(v) => handleChange("pen_number", v)}
+                    editable={isFieldEditable("pen_number")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Apaar ID"
+                    value={form.apaar_id}
+                    onChange={(v) => handleChange("apaar_id", v)}
+                    editable={isFieldEditable("apaar_id")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Religion"
-                value={form.religion}
-                onChange={(v) => setForm({ ...form, religion: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Category"
-                value={form.category}
-                onChange={(v) => setForm({ ...form, category: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Place of Birth"
+                    value={form.place_of_birth}
+                    onChange={(v) => handleChange("place_of_birth", v)}
+                    editable={isFieldEditable("place_of_birth")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Mother Tongue"
+                    value={form.mother_tongue}
+                    onChange={(v) => handleChange("mother_tongue", v)}
+                    editable={isFieldEditable("mother_tongue")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Caste"
-                value={form.caste}
-                onChange={(v) => setForm({ ...form, caste: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Sub Caste"
-                value={form.sub_caste}
-                onChange={(v) => setForm({ ...form, sub_caste: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Religion"
+                    value={form.religion}
+                    onChange={(v) => handleChange("religion", v)}
+                    editable={isFieldEditable("religion")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Category"
+                    value={form.category}
+                    onChange={(v) => handleChange("category", v)}
+                    editable={isFieldEditable("category")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Nationality"
-                value={form.nationality}
-                onChange={(v) => setForm({ ...form, nationality: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="State"
-                value={form.state}
-                onChange={(v) => setForm({ ...form, state: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Caste"
+                    value={form.caste}
+                    onChange={(v) => handleChange("caste", v)}
+                    editable={isFieldEditable("caste")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Sub Caste"
+                    value={form.sub_caste}
+                    onChange={(v) => handleChange("sub_caste", v)}
+                    editable={isFieldEditable("sub_caste")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Country"
-                value={form.country}
-                onChange={(v) => setForm({ ...form, country: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Blood Group"
-                value={form.blood_group}
-                onChange={(v) => setForm({ ...form, blood_group: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Nationality"
+                    value={form.nationality}
+                    onChange={(v) => handleChange("nationality", v)}
+                    editable={isFieldEditable("nationality")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="State"
+                    value={form.state}
+                    onChange={(v) => handleChange("state", v)}
+                    editable={isFieldEditable("state")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <DropdownField
-              label="House"
-              value={form.house_id}
-              onSelect={(v) => setForm({ ...form, house_id: v })}
-              options={[{ value: "", label: "Unassigned" }, ...houses.map((h) => ({ value: h.house_id, label: h.name }))]}
-              placeholder="Select house"
-            />
-          </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Country"
+                    value={form.country}
+                    onChange={(v) => handleChange("country", v)}
+                    editable={isFieldEditable("country")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Blood Group"
+                    value={form.blood_group}
+                    onChange={(v) => handleChange("blood_group", v)}
+                    editable={isFieldEditable("blood_group")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-          {/* ─── Academic Details ─── */}
-          <SectionHeader title="Academic Details" />
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <DropdownField
-                label="Class"
-                value={form.class_id}
-                onSelect={(v) => setForm({ ...form, class_id: v, section_id: "" })}
-                options={classes.map((c) => ({ value: c.class_id, label: c.class_name }))}
-                placeholder="Select class"
-                required
-                style={styles.rowFieldLeft}
-              />
-              <DropdownField
-                label="Section"
-                value={form.section_id}
-                onSelect={(v) => setForm({ ...form, section_id: v })}
-                options={sections.map((s) => ({ value: s.section_id, label: s.name }))}
-                placeholder={form.class_id ? "Select section" : "Select class first"}
-                required
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <DropdownField
+                  label="House"
+                  value={form.house_id}
+                  onSelect={(v) => handleChange("house_id", v)}
+                  options={[
+                    { value: "", label: "Unassigned" },
+                    ...filteredHouses.map((h) => ({ value: String(h.house_id), label: h.name })),
+                  ]}
+                  placeholder="Select house"
+                  editable={isFieldEditable("house_id")}
+                />
+              </View>
 
-            <View style={styles.row}>
-              <DateField
-                label="Admission Date"
-                value={form.admission_date}
-                onChange={(v) => setForm({ ...form, admission_date: v })}
-                style={styles.rowFieldLeft}
-              />
-              <DropdownField
-                label="Admission Type"
-                value={form.admission_type}
-                onSelect={(v) => setForm({ ...form, admission_type: v })}
-                options={[
-                  { value: "Fresh", label: "Fresh" },
-                  { value: "Regular", label: "Regular" },
-                  { value: "Re-Admission", label: "Re-Admission" },
-                ]}
-                placeholder="Select type"
-                style={styles.rowFieldRight}
-              />
-            </View>
+              {/* ─── Academic Details ─── */}
+              <SectionHeader title="Academic Details" />
+              <View style={styles.card}>
+                <View style={styles.row}>
+                  <DropdownField
+                    label="Class"
+                    value={form.class_id}
+                    onSelect={(v) => handleChange("class_id", v)}
+                    options={classes.map((c) => ({ value: c.class_name, label: c.class_name }))}
+                    placeholder="Select class"
+                    required
+                    editable={isFieldEditable("class_id")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <DropdownField
+                    label="Section"
+                    value={form.section_id}
+                    onSelect={(v) => handleChange("section_id", v)}
+                    options={sections.map((s) => ({ value: s.name, label: s.name }))}
+                    placeholder={form.class_id ? "Select section" : "Select class first"}
+                    required
+                    editable={isFieldEditable("section_id")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Roll Number"
-                value={form.roll_number}
-                onChange={(v) => setForm({ ...form, roll_number: v })}
-                style={styles.rowFieldLeft}
-              />
-              <DropdownField
-                label="Status"
-                value={form.status}
-                onSelect={(v) => setForm({ ...form, status: v })}
-                options={[
-                  { value: "Active", label: "Active" },
-                  { value: "Inactive", label: "Inactive" },
-                ]}
-                placeholder="Select status"
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <DateField
+                    label="Admission Date"
+                    value={form.admission_date}
+                    onChange={(v) => handleChange("admission_date", v)}
+                    editable={isFieldEditable("admission_date")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <DropdownField
+                    label="Admission Type"
+                    value={form.admission_type}
+                    onSelect={(v) => handleChange("admission_type", v)}
+                    options={[
+                      { value: "Fresh", label: "Fresh" },
+                      { value: "Regular", label: "Regular" },
+                      { value: "Re-Admission", label: "Re-Admission" },
+                    ]}
+                    placeholder="Select type"
+                    editable={isFieldEditable("admission_type")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            {form.status === "Inactive" && (
-              <DropdownField
-                label="Left In Session"
-                value={form.left_in_session_id}
-                onSelect={(v) => setForm({ ...form, left_in_session_id: v })}
-                options={[
-                  { value: "", label: "Select Session" },
-                  ...sessions.map((s) => ({ value: String(s.session_id), label: `${s.start_year} - ${s.end_year}` })),
-                ]}
-                placeholder="Select session"
-              />
-            )}
-          </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Roll Number"
+                    value={form.roll_number}
+                    onChange={(v) => handleChange("roll_number", v)}
+                    editable={isFieldEditable("roll_number")}
+                    autoCapitalize="none"
+                    style={styles.rowFieldLeft}
+                  />
+                  <DropdownField
+                    label="Status"
+                    value={form.status}
+                    onSelect={(v) => handleChange("status", v)}
+                    options={[
+                      { value: "Active", label: "Active" },
+                      { value: "Inactive", label: "Inactive" },
+                    ]}
+                    placeholder="Select status"
+                    editable={isFieldEditable("status")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-          {/* ─── Family & Contact ─── */}
-          <SectionHeader title="Family & Contact" />
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Field
-                label="Father's Name"
-                value={form.father_name}
-                onChange={(v) => setForm({ ...form, father_name: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Mother's Name"
-                value={form.mother_name}
-                onChange={(v) => setForm({ ...form, mother_name: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+                {form.status === "Inactive" && (
+                  <DropdownField
+                    label="Left In Session"
+                    value={form.left_in_session_id}
+                    onSelect={(v) => handleChange("left_in_session_id", v)}
+                    options={[
+                      { value: "", label: "Select Session" },
+                      ...sessions.map((s) => ({
+                        value: String(s.session_id),
+                        label: `${s.start_year} - ${s.end_year}`,
+                      })),
+                    ]}
+                    placeholder="Select session"
+                    editable={isFieldEditable("left_in_session_id")}
+                  />
+                )}
 
-            <View style={styles.row}>
-              <Field
-                label="Guardian's Name"
-                value={form.guardian_name}
-                onChange={(v) => setForm({ ...form, guardian_name: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Email"
-                value={form.email}
-                onChange={(v) => setForm({ ...form, email: v })}
-                keyboardType="email-address"
-                style={styles.rowFieldRight}
-              />
-            </View>
+                {showWings && (
+                  <DropdownField
+                    label="Wings Subject"
+                    value={form.wings}
+                    onSelect={(v) => handleChange("wings", v)}
+                    options={WING_OPTIONS.map((w) => ({ value: w, label: w }))}
+                    placeholder="Select wing..."
+                    editable={isFieldEditable("wings")}
+                  />
+                )}
 
-            <View style={styles.row}>
-              <Field
-                label="Father's Occupation"
-                value={form.father_occupation}
-                onChange={(v) => setForm({ ...form, father_occupation: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Mother's Occupation"
-                value={form.mother_occupation}
-                onChange={(v) => setForm({ ...form, mother_occupation: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+                {showJuniorCollegeFields && (
+                  <View style={styles.row}>
+                    <Field
+                      label="Seat Number"
+                      value={form.seat_number || ""}
+                      onChange={(v) => handleChange("seat_number", v)}
+                      editable={isFieldEditable("seat_number")}
+                      autoCapitalize="none"
+                      style={styles.rowFieldLeft}
+                    />
+                    <DropdownField
+                      label="Board"
+                      value={form.board || ""}
+                      onSelect={(v) => handleChange("board", v)}
+                      options={[
+                        { value: "State Board", label: "State Board" },
+                        { value: "CBSE Board", label: "CBSE Board" },
+                        { value: "CICSE Board", label: "CICSE Board" },
+                      ]}
+                      placeholder="Select board"
+                      editable={isFieldEditable("board")}
+                      style={styles.rowFieldRight}
+                    />
+                  </View>
+                )}
+              </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Phone Number"
-                value={form.phone_number}
-                onChange={(v) => setForm({ ...form, phone_number: v })}
-                keyboardType="phone-pad"
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Alternate Number"
-                value={form.alternate_number}
-                onChange={(v) => setForm({ ...form, alternate_number: v })}
-                keyboardType="phone-pad"
-                style={styles.rowFieldRight}
-              />
-            </View>
+              {/* ─── Family & Contact ─── */}
+              <SectionHeader title="Family & Contact Information" />
+              <View style={styles.card}>
+                <View style={styles.row}>
+                  <Field
+                    label="Father's Name"
+                    value={form.father_name}
+                    onChange={(v) => handleChange("father_name", v)}
+                    editable={isFieldEditable("father_name")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Mother's Name"
+                    value={form.mother_name}
+                    onChange={(v) => handleChange("mother_name", v)}
+                    editable={isFieldEditable("mother_name")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Last School Attended"
-                value={form.last_school_attended}
-                onChange={(v) => setForm({ ...form, last_school_attended: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Last School Class"
-                value={form.last_school_class}
-                onChange={(v) => setForm({ ...form, last_school_class: v })}
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Guardian's Name"
+                    value={form.guardian_name}
+                    onChange={(v) => handleChange("guardian_name", v)}
+                    editable={isFieldEditable("guardian_name")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Email"
+                    value={form.email}
+                    onChange={(v) => handleChange("email", v)}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    editable={isFieldEditable("email")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Class Joined"
-                value={form.class_joined}
-                onChange={(v) => setForm({ ...form, class_joined: v })}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Family Annual Income"
-                value={form.family_annual_income}
-                onChange={(v) => setForm({ ...form, family_annual_income: v })}
-                keyboardType="numeric"
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Father's Occupation"
+                    value={form.father_occupation}
+                    onChange={(v) => handleChange("father_occupation", v)}
+                    editable={isFieldEditable("father_occupation")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Mother's Occupation"
+                    value={form.mother_occupation}
+                    onChange={(v) => handleChange("mother_occupation", v)}
+                    editable={isFieldEditable("mother_occupation")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <Field
-              label="Address"
-              value={form.address}
-              onChange={(v) => setForm({ ...form, address: v })}
-              multiline
-              numberOfLines={3}
-            />
-          </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Phone Number"
+                    value={form.phone_number}
+                    onChange={(v) => handleChange("phone_number", v)}
+                    keyboardType="numeric"
+                    maxLength={10}
+                    numericOnly
+                    autoCapitalize="none"
+                    editable={isFieldEditable("phone_number")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Alternate Number"
+                    value={form.alternate_number}
+                    onChange={(v) => handleChange("alternate_number", v)}
+                    keyboardType="numeric"
+                    maxLength={10}
+                    numericOnly
+                    autoCapitalize="none"
+                    editable={isFieldEditable("alternate_number")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-          {/* ─── Fees ─── */}
-          <SectionHeader title="Fees" />
-          <View style={styles.card}>
-            <View style={styles.row}>
-              <Field
-                label="Fees"
-                value={form.fees}
-                onChange={(v) => setForm({ ...form, fees: v })}
-                keyboardType="numeric"
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Previous Year Fees"
-                value={form.previous_year_fees}
-                onChange={(v) => setForm({ ...form, previous_year_fees: v })}
-                keyboardType="numeric"
-                style={styles.rowFieldRight}
-              />
-            </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Last School Attended"
+                    value={form.last_school_attended}
+                    onChange={(v) => handleChange("last_school_attended", v)}
+                    editable={isFieldEditable("last_school_attended")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Last School Class"
+                    value={form.last_school_class}
+                    onChange={(v) => handleChange("last_school_class", v)}
+                    editable={isFieldEditable("last_school_class")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
-            <View style={styles.row}>
-              <Field
-                label="Previous Year Pending"
-                value={form.previous_year_balance}
-                editable={false}
-                style={styles.rowFieldLeft}
-              />
-              <Field
-                label="Current Year Pending"
-                value={form.balance_fees}
-                editable={false}
-                style={styles.rowFieldRight}
-              />
-            </View>
-          </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Class Joined"
+                    value={form.class_joined}
+                    onChange={(v) => handleChange("class_joined", v)}
+                    editable={isFieldEditable("class_joined")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Family Annual Income"
+                    value={form.family_annual_income}
+                    onChange={(v) => handleChange("family_annual_income", v)}
+                    keyboardType="numeric"
+                    autoCapitalize="none"
+                    editable={isFieldEditable("family_annual_income")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
 
+                <Field
+                  label="Address"
+                  value={form.address}
+                  onChange={(v) => handleChange("address", v)}
+                  multiline
+                  numberOfLines={3}
+                  editable={isFieldEditable("address")}
+                />
+              </View>
+
+              {/* ─── Fees ─── */}
+              <SectionHeader title="Fees" />
+              <View style={styles.card}>
+                <View style={styles.row}>
+                  <Field
+                    label="Fees"
+                    value={form.fees}
+                    onChange={(v) => handleChange("fees", v)}
+                    keyboardType="numeric"
+                    autoCapitalize="none"
+                    editable={isFieldEditable("fees")}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Previous Year Fees"
+                    value={form.previous_year_fees}
+                    onChange={(v) => handleChange("previous_year_fees", v)}
+                    keyboardType="numeric"
+                    autoCapitalize="none"
+                    editable={isFieldEditable("previous_year_fees")}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
+                <View style={styles.row}>
+                  <Field
+                    label="Previous Year Pending"
+                    value={form.previous_year_balance}
+                    editable={false}
+                    style={styles.rowFieldLeft}
+                  />
+                  <Field
+                    label="Current Year Pending"
+                    value={form.balance_fees}
+                    editable={false}
+                    style={styles.rowFieldRight}
+                  />
+                </View>
+              </View>
+            </>
+          )}
           <View style={{ height: 40 }} />
         </ScrollView>
       </KeyboardAvoidingView>
@@ -1658,13 +1143,26 @@ export default function EditStudentScreen({ navigation, route }) {
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
             <Text style={styles.modalTitle}>Confirm Update</Text>
-            <Text style={styles.modalMessage}>Are you sure you want to update this student's information?</Text>
+            <Text style={styles.modalMessage}>
+              Are you sure you want to update this student's information?
+            </Text>
             <View style={styles.modalActions}>
-              <TouchableOpacity style={[styles.modalButton, styles.cancelModalButton]} onPress={() => setConfirmOpen(false)}>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.cancelModalButton]}
+                onPress={() => setConfirmOpen(false)}
+              >
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.modalButton, styles.confirmModalButton]} onPress={confirmUpdate}>
-                <Text style={styles.confirmButtonText}>Update</Text>
+              <TouchableOpacity
+                style={[styles.modalButton, styles.confirmModalButton]}
+                onPress={confirmUpdate}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.confirmButtonText}>Update</Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -1681,8 +1179,10 @@ const styles = StyleSheet.create({
     backgroundColor: "#f4f7fb",
   },
   center: {
+    flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    paddingHorizontal: 20,
   },
   header: {
     flexDirection: "row",
@@ -1710,10 +1210,32 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 8,
   },
+  submitButtonDisabled: {
+    backgroundColor: "#94A3B8",
+  },
   submitButtonText: {
     color: "#fff",
     fontWeight: "600",
     fontSize: 14,
+  },
+  infoAlert: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#E0F2FE",
+    borderRadius: 8,
+    padding: 12,
+    marginHorizontal: 16,
+    marginTop: 12,
+    marginBottom: 4,
+    borderWidth: 1,
+    borderColor: "#BAE6FD",
+  },
+  infoAlertText: {
+    flex: 1,
+    fontSize: 13,
+    color: "#0284C7",
+    marginLeft: 8,
+    lineHeight: 18,
   },
   scrollContent: {
     padding: 16,
@@ -1808,14 +1330,14 @@ const styles = StyleSheet.create({
   modalContent: {
     backgroundColor: "#fff",
     borderRadius: 16,
-    padding: 20,
+    padding: 24,
     width: width - 40,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: "700",
     color: "#0C1A22",
-    marginBottom: 12,
+    marginBottom: 8,
     textAlign: "center",
   },
   modalMessage: {
@@ -1872,5 +1394,32 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontWeight: "600",
   },
+  blockedContainer: {
+    alignItems: "center",
+    paddingVertical: 40,
+    paddingHorizontal: 20,
+  },
+  blockedTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+    color: "#0C1A22",
+    marginBottom: 8,
+  },
+  blockedText: {
+    fontSize: 15,
+    color: "#475569",
+    textAlign: "center",
+    marginBottom: 20,
+  },
+  blockedButton: {
+    backgroundColor: "#0C1A22",
+    paddingHorizontal: 24,
+    paddingVertical: 10,
+    borderRadius: 8,
+  },
+  blockedButtonText: {
+    color: "#fff",
+    fontWeight: "600",
+    fontSize: 16,
+  },
 });
-

@@ -15,6 +15,8 @@ import { AuthContext } from "../../context/AuthContext";
 import { API_URL } from "@env";
 import {SafeAreaView} from "react-native-safe-area-context"
 
+console.log(API_URL)
+
 const { width } = Dimensions.get("window");
 const isTablet = width > 768;
 

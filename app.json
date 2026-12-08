@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "SFSERPNagpur",
+    "name": "SFS ERP Nagpur",
     "slug": "sfserpnagpur",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -93,7 +93,8 @@
           "color": "#ffffff"
         }
       ],
-      "@react-native-community/datetimepicker"
+      "@react-native-community/datetimepicker",
+      "expo-secure-store"
     ],
     "scheme": "sfserpnagpur",
     "platforms": [

@@ -1,62 +1,3 @@
-// // src/navigation/RoleBasedDrawerNavigator.js
-
-// import React, { useContext } from 'react';
-// import { View, Text, StyleSheet } from 'react-native';
-// import { AuthContext } from '../context/AuthContext';
-
-// // ── Import role-specific drawer navigators ──
-// // import AdminDrawerNavigator from './AdminDrawerNavigator'; // Your existing admin drawer
-// import TeacherDrawerNavigator from './TeacherDrawerNavigator';
-// import DrawerNavigator from './DrawerNavigator';
-
-// // ── Placeholder for unsupported roles ──
-// const PlaceholderScreen = ({ title }) => (
-//   <View style={styles.placeholderContainer}>
-//     <Text style={styles.placeholderText}>Role Not Configured</Text>
-//     <Text style={styles.placeholderSub}>Please contact administrator.</Text>
-//   </View>
-// );
-
-// export default function RoleBasedDrawerNavigator() {
-//   const { userData } = useContext(AuthContext);
-//   const role = userData?.role || 'ADMIN';
-
-//   // Map roles to drawer components
-//   const roleDrawerMap = {
-//     ADMIN: DrawerNavigator,
-//     TEACHER: TeacherDrawerNavigator,
-//     // Add more roles later: STUDENT, CLERK, LIBRARIAN, etc.
-//   };
-
-//   const DrawerComponent = roleDrawerMap[role];
-
-//   if (!DrawerComponent) {
-//     return <PlaceholderScreen />;
-//   }
-
-//   return <DrawerComponent />;
-// }
-
-// const styles = StyleSheet.create({
-//   placeholderContainer: {
-//     flex: 1,
-//     justifyContent: 'center',
-//     alignItems: 'center',
-//     backgroundColor: '#f4f7fb',
-//     paddingHorizontal: 20,
-//   },
-//   placeholderText: {
-//     fontSize: 18,
-//     color: '#355070',
-//     fontWeight: '700',
-//   },
-//   placeholderSub: {
-//     fontSize: 13,
-//     color: '#94A3B8',
-//     marginTop: 6,
-//   },
-// });
-
 
 import React, { useContext } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
@@ -67,6 +8,15 @@ import { Ionicons } from '@expo/vector-icons';
 import TeacherDrawerNavigator from './TeacherDrawerNavigator';
 import DrawerNavigator from './DrawerNavigator';
 import SupervisorDrawerNavigator from './SupervisorDrawerNavigator'; // Fixed spelling
+import ClerkDrawerNavigator from './ClerkDrawerNavigator';
+import GuardDrawerNavigator from './GuardDrawerNavigator';
+import AccountantDrawerNavigator from './AccountantDrawerNavigator';
+import VicePrincipalDrawerNavigator from './VicePrincipalDrawerNavigator';
+import LabAssistantDrawerNavigator from './LabAssistantDrawerNavigator';
+import OfficeAdminDrawer from './OfficeAdminDrawer';
+import StudentDraweNavigator from './StudentDraweNavigator';
+import LibrarianDrawerNavigator from './LibrarianDrawerNavigator';
+import PeonDrawerNavigator from './PeonDrawerNavigator';
 
 // ── Placeholder for unsupported roles ──
 const PlaceholderScreen = () => {
@@ -114,7 +64,16 @@ export default function RoleBasedDrawerNavigator() {
   const roleDrawerMap = {
     ADMIN: DrawerNavigator,
     TEACHER: TeacherDrawerNavigator,
-    SUPERVISOR:SupervisorDrawerNavigator
+    SUPERVISOR:SupervisorDrawerNavigator,
+    CLERK:ClerkDrawerNavigator,
+    GUARD:GuardDrawerNavigator,
+    ACCOUNTANT:AccountantDrawerNavigator,
+    VICE_PRINCIPAL : VicePrincipalDrawerNavigator,
+    LAB_ASSISTANT:LabAssistantDrawerNavigator,
+    OFFICE_ADMIN: OfficeAdminDrawer,
+    STUDENT:StudentDraweNavigator,
+    LIBRARIAN:LibrarianDrawerNavigator,
+    PEON:PeonDrawerNavigator
     // Add more roles later: STUDENT, CLERK, LIBRARIAN, etc.
   };
 

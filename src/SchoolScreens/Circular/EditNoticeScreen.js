@@ -1,11 +1,10 @@
-// screens/EditNoticeScreen.js
 
-import React, { useState, useEffect, useCallback } from "react";
+// screens/EditNoticeScreen.js
+import React, { useState, useEffect, useCallback, useContext } from "react";
 import {
   View,
   Text,
   StyleSheet,
-  SafeAreaView,
   ScrollView,
   TouchableOpacity,
   TextInput,
@@ -13,32 +12,46 @@ import {
   Alert,
   ActivityIndicator,
   Dimensions,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { AuthContext } from "../../context/AuthContext";
+import { API_URL } from "@env";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const { width } = Dimensions.get("window");
-const API_BASE = "http://10.254.24.169:5001"; // change to your IP
 
 // ─── Constants ──────────────────────────────────────────────
 const CATEGORIES = ["Academic", "Event", "Meeting", "Competition", "General"];
 const PRIORITIES = ["High", "Medium", "Low"];
 
-// ─── House Theme (for colors) ──────────────────────────────
-const HOUSE_THEMES = {
-  "Pelvat House": { bg: "rgba(91,184,212,0.12)", color: "#3A95AF" },
-  "Coppel House": { bg: "rgba(26,74,58,0.12)", color: "#1A4A3A" },
-  "Dufresne House": { bg: "rgba(201,168,0,0.12)", color: "#7A6400" },
-  "Shield House": { bg: "rgba(192,56,26,0.10)", color: "#C0381A" },
-  "Lion House": { bg: "rgba(245,216,0,0.18)", color: "#7A6400" },
+// ─── House filtering ──────────────────────────────────────
+const JUNIOR_HOUSES = ["Pelvat", "Coppel", "Dufresne"];
+const SENIOR_HOUSES = ["S.F.S.", "Don Bosco"];
+
+const getHouseTheme = (houseName) => {
+  const themes = {
+    Pelvat: { bg: "rgba(255,59,48,0.12)", color: "#ff3b30" },
+    Coppel: { bg: "rgba(0,122,255,0.12)", color: "#007aff" },
+    Dufresne: { bg: "rgba(52,199,89,0.12)", color: "#34c759" },
+    "S.F.S.": { bg: "rgba(255,204,0,0.16)", color: "#ffcc00" },
+    "Don Bosco": { bg: "rgba(175,82,222,0.12)", color: "#af52de" },
+  };
+  return themes[houseName] || { bg: "rgba(12,26,34,0.07)", color: "#475569" };
 };
 
-// ─── Helpers ──────────────────────────────────────────────
-const getHouseTheme = (houseName) => {
-  return HOUSE_THEMES[houseName] || { bg: "rgba(12,26,34,0.07)", color: "#475569" };
+const filterHousesForClasses = (allHouses, classNames) => {
+  if (!allHouses || allHouses.length === 0) return [];
+  const hasSenior = classNames.some((cls) => cls === "11" || cls === "12");
+  const hasJunior = classNames.some((cls) => cls !== "11" && cls !== "12");
+  if (hasSenior && hasJunior) return allHouses;
+  const allowedNames = hasSenior ? SENIOR_HOUSES : JUNIOR_HOUSES;
+  return allHouses.filter((h) => allowedNames.includes(h.name));
 };
 
 // ─── Main Component ──────────────────────────────────────
 export default function EditNoticeScreen({ navigation, route }) {
+  const { userData } = useContext(AuthContext);
   const { noticeId, schoolId } = route.params || {};
 
   // ─── State ──────────────────────────────────────────────
@@ -50,11 +63,12 @@ export default function EditNoticeScreen({ navigation, route }) {
   });
   const [classes, setClasses] = useState([]);
   const [selectedClasses, setSelectedClasses] = useState([]);
-  const [houses, setHouses] = useState([]);
+  const [allHouses, setAllHouses] = useState([]);
+  const [eligibleHouses, setEligibleHouses] = useState([]);
   const [selectedHouses, setSelectedHouses] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [fetching, setFetching] = useState(true);
   const [fetchingNotice, setFetchingNotice] = useState(true);
+  const [fetchingClasses, setFetchingClasses] = useState(true);
 
   // Dropdown modals
   const [categoryModalVisible, setCategoryModalVisible] = useState(false);
@@ -70,7 +84,7 @@ export default function EditNoticeScreen({ navigation, route }) {
 
     const fetchNotice = async () => {
       try {
-        const response = await fetch(`${API_BASE}/api/notices/${noticeId}`);
+        const response = await fetch(`${API_URL}/notices/${noticeId}`);
         if (!response.ok) throw new Error("Failed to fetch");
         const data = await response.json();
         setForm({
@@ -91,17 +105,23 @@ export default function EditNoticeScreen({ navigation, route }) {
     fetchNotice();
   }, [noticeId]);
 
+
   // ─── Fetch Classes & Houses ──────────────────────────────
   useEffect(() => {
     const fetchData = async () => {
+      if (!schoolId) {
+        setFetchingClasses(false);
+        return;
+      }
       try {
         const [classesRes, housesRes] = await Promise.all([
-          fetch(`${API_BASE}/api/classes?school_id=${schoolId}`),
-          fetch(`${API_BASE}/api/houses`),
+          fetch(`${API_URL}/classes?school_id=${schoolId}`),
+          fetch(`${API_URL}/houses`),
         ]);
         const classesData = await classesRes.json();
         const housesData = await housesRes.json();
 
+        // Extract and sort class names
         const classNames = [...new Set(classesData.map((c) => c.class_name))];
         const order = { Nursery: 1, "JR KG": 2, "SR KG": 3 };
         const sorted = classNames.sort((a, b) => {
@@ -115,15 +135,18 @@ export default function EditNoticeScreen({ navigation, route }) {
         });
         setClasses(sorted);
 
+        // Filter houses based on classes
         const houseList = Array.isArray(housesData) ? housesData : [];
-        setHouses(houseList);
+        setAllHouses(houseList);
+        const eligible = filterHousesForClasses(houseList, sorted);
+        setEligibleHouses(eligible);
       } catch (error) {
         Alert.alert("Error", "Failed to load data.");
       } finally {
-        setFetching(false);
+        setFetchingClasses(false);
       }
     };
-    if (schoolId) fetchData();
+    fetchData();
   }, [schoolId]);
 
   // ─── Handlers ─────────────────────────────────────────────
@@ -140,12 +163,12 @@ export default function EditNoticeScreen({ navigation, route }) {
     );
   };
 
-  const allHousesSelected = houses.length > 0 && selectedHouses.length === houses.length;
+  const allHousesSelected = eligibleHouses.length > 0 && selectedHouses.length === eligibleHouses.length;
   const someHousesSelected = selectedHouses.length > 0 && !allHousesSelected;
 
   const handleSelectAllHouses = () => {
     setSelectedHouses(
-      allHousesSelected ? [] : houses.map((h) => h.name || h.house_name || `House ${h.house_id}`)
+      allHousesSelected ? [] : eligibleHouses.map((h) => h.name)
     );
   };
 
@@ -179,7 +202,7 @@ export default function EditNoticeScreen({ navigation, route }) {
         target_classes: selectedClasses,
         target_houses: selectedHouses,
       };
-      const response = await fetch(`${API_BASE}/api/notices/${noticeId}`, {
+      const response = await fetch(`${API_URL}/notices/${noticeId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -327,7 +350,7 @@ export default function EditNoticeScreen({ navigation, route }) {
                 </Text>
               </TouchableOpacity>
 
-              {fetching ? (
+              {fetchingClasses ? (
                 <ActivityIndicator size="small" color="#5BB8D4" style={{ marginVertical: 12 }} />
               ) : classes.length === 0 ? (
                 <Text style={styles.noDataText}>No classes found for this school.</Text>
@@ -365,37 +388,39 @@ export default function EditNoticeScreen({ navigation, route }) {
           </View>
 
           {/* ─── House Selection ───────────────────────────────── */}
-          {houses.length > 0 && (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Ionicons name="home-outline" size={18} color="#5BB8D4" />
-                <Text style={styles.sectionTitle}>Target Houses</Text>
-                <Text style={styles.sectionSub}>(optional — leave blank to target all houses)</Text>
-                {selectedHouses.length > 0 && (
-                  <View style={styles.selectionChip}>
-                    <Text style={styles.selectionChipText}>{selectedHouses.length} selected</Text>
-                  </View>
-                )}
-              </View>
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Ionicons name="home-outline" size={18} color="#5BB8D4" />
+              <Text style={styles.sectionTitle}>Target Houses</Text>
+              <Text style={styles.sectionSub}>(optional — leave blank to target all houses)</Text>
+              {selectedHouses.length > 0 && (
+                <View style={styles.selectionChip}>
+                  <Text style={styles.selectionChipText}>{selectedHouses.length} selected</Text>
+                </View>
+              )}
+            </View>
 
-              <View style={styles.checkboxContainer}>
-                {/* Select All Houses */}
-                <TouchableOpacity
-                  style={styles.checkboxRow}
-                  onPress={handleSelectAllHouses}
-                >
-                  <View style={[styles.checkbox, (allHousesSelected || someHousesSelected) && styles.checkboxChecked]}>
-                    {allHousesSelected && <Ionicons name="checkmark" size={14} color="#fff" />}
-                    {someHousesSelected && <Ionicons name="remove" size={14} color="#fff" />}
-                  </View>
-                  <Text style={styles.checkboxLabel}>
-                    {allHousesSelected ? "Deselect All Houses" : "Select All Houses"}
-                  </Text>
-                </TouchableOpacity>
+            <View style={styles.checkboxContainer}>
+              {/* Select All Houses */}
+              <TouchableOpacity
+                style={styles.checkboxRow}
+                onPress={handleSelectAllHouses}
+              >
+                <View style={[styles.checkbox, (allHousesSelected || someHousesSelected) && styles.checkboxChecked]}>
+                  {allHousesSelected && <Ionicons name="checkmark" size={14} color="#fff" />}
+                  {someHousesSelected && <Ionicons name="remove" size={14} color="#fff" />}
+                </View>
+                <Text style={styles.checkboxLabel}>
+                  {allHousesSelected ? "Deselect All Houses" : "Select All Houses"}
+                </Text>
+              </TouchableOpacity>
 
+              {eligibleHouses.length === 0 ? (
+                <Text style={styles.noDataText}>No houses available for this school's classes.</Text>
+              ) : (
                 <View style={styles.houseGrid}>
-                  {houses.map((house) => {
-                    const houseName = house.name || house.house_name || `House ${house.house_id}`;
+                  {eligibleHouses.map((house) => {
+                    const houseName = house.name;
                     const theme = getHouseTheme(houseName);
                     const isChecked = selectedHouses.includes(houseName);
                     return (
@@ -410,36 +435,43 @@ export default function EditNoticeScreen({ navigation, route }) {
                         <View style={[styles.checkbox, isChecked && styles.checkboxChecked]}>
                           {isChecked && <Ionicons name="checkmark" size={14} color="#fff" />}
                         </View>
-                        <View style={[styles.houseBadge, { backgroundColor: theme.bg }]}>
-                          <Ionicons name="shield-outline" size={14} color={theme.color} />
-                        </View>
+                        {house.crest_path ? (
+                          <Image
+                            source={{ uri: `${API_URL}${house.crest_path}` }}
+                            style={styles.houseCrest}
+                          />
+                        ) : (
+                          <View style={[styles.houseBadge, { backgroundColor: theme.bg }]}>
+                            <Ionicons name="shield-outline" size={14} color={theme.color} />
+                          </View>
+                        )}
                         <Text style={[styles.houseName, isChecked && { color: theme.color, fontWeight: "700" }]}>
-                          {houseName}
+                          {houseName} House
                         </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
-              </View>
-
-              {/* Selected houses chips */}
-              {selectedHouses.length > 0 && (
-                <View style={styles.chipRow}>
-                  {selectedHouses.map((name) => {
-                    const theme = getHouseTheme(name);
-                    return (
-                      <View key={name} style={[styles.chip, { borderColor: theme.color + "30", backgroundColor: theme.bg }]}>
-                        <Text style={[styles.chipText, { color: theme.color }]}>{name}</Text>
-                        <TouchableOpacity onPress={() => toggleHouse(name)}>
-                          <Ionicons name="close-circle" size={16} color={theme.color} />
-                        </TouchableOpacity>
-                      </View>
-                    );
-                  })}
-                </View>
               )}
             </View>
-          )}
+
+            {/* Selected houses chips */}
+            {selectedHouses.length > 0 && (
+              <View style={styles.chipRow}>
+                {selectedHouses.map((name) => {
+                  const theme = getHouseTheme(name);
+                  return (
+                    <View key={name} style={[styles.chip, { borderColor: theme.color + "30", backgroundColor: theme.bg }]}>
+                      <Text style={[styles.chipText, { color: theme.color }]}>{name} House</Text>
+                      <TouchableOpacity onPress={() => toggleHouse(name)}>
+                        <Ionicons name="close-circle" size={16} color={theme.color} />
+                      </TouchableOpacity>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
+          </View>
 
           {/* ─── Actions ────────────────────────────────────────── */}
           <View style={styles.actionRow}>
@@ -659,6 +691,11 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     backgroundColor: "#f8fafc",
   },
+  houseCrest: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+  },
   houseBadge: {
     width: 24,
     height: 24,
@@ -770,3 +807,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 });
+
+
+
+

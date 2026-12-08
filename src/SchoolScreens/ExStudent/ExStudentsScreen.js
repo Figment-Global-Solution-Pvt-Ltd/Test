@@ -17,6 +17,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import {SafeAreaView} from "react-native-safe-area-context"
+import {API_URL} from "@env"
 
 const { width } = Dimensions.get("window");
 const API_BASE = "http://10.254.24.169:5001"; // change to your IP
@@ -61,7 +62,7 @@ export default function ExStudentsScreen({ navigation, route }) {
   const fetchStudents = useCallback(async (pg = page, searchTerm = search, cls = classFilter) => {
     setLoading(true);
     try {
-      const url = `${API_BASE}/api/students/ex-students?school_id=${schoolId}&page=${pg}&page_size=${PAGE_SIZE}&search=${encodeURIComponent(searchTerm)}&class_id=${cls}`;
+      const url = `${API_URL}/students/ex-students?school_id=${schoolId}&page=${pg}&page_size=${PAGE_SIZE}&search=${encodeURIComponent(searchTerm)}&class_id=${cls}`;
       const response = await fetch(url);
       const data = await response.json();
       setStudents(data.data || []);
@@ -78,7 +79,7 @@ export default function ExStudentsScreen({ navigation, route }) {
   // ─── Fetch classes for filter ───────────────────────────
   const fetchClasses = useCallback(async () => {
     try {
-      const url = `${API_BASE}/api/students/ex-students?school_id=${schoolId}&page=1&page_size=1000`;
+      const url = `${API_URL}/students/ex-students?school_id=${schoolId}&page=1&page_size=1000`;
       const response = await fetch(url);
       const data = await response.json();
       const classes = [...new Set((data.data || []).map((s) => s.class_id).filter(Boolean))].sort();
@@ -132,7 +133,7 @@ export default function ExStudentsScreen({ navigation, route }) {
     if (!reactivateTarget) return;
     setReactivating(true);
     try {
-      const response = await fetch(`${API_BASE}/api/students/${reactivateTarget.student_id}/reactivate`, {
+      const response = await fetch(`${API_URL}/students/${reactivateTarget.student_id}/reactivate`, {
         method: "PUT",
       });
       if (!response.ok) throw new Error("Reactivate failed");

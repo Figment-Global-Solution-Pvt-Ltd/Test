@@ -698,9 +698,15 @@ export default function SessionManagementScreen({ navigation }) {
       {/* ─── Header with Create Button ────────────────────── */}
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          {/* <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color="#111827" />
-          </TouchableOpacity>
+          </TouchableOpacity> */}
+           <TouchableOpacity
+                          onPress={() => navigation.openDrawer()}
+                          style={{ marginRight: 12, padding: 4 }}
+                        >
+                          <Ionicons name="menu" size={28} color="#0C1A22" />
+                        </TouchableOpacity>
           <Text style={styles.headerTitle}>Academic Sessions</Text>
         </View>
         {nextSession && (

@@ -1,5 +1,12 @@
 
-import React, { useState, useEffect, useCallback } from "react";
+
+
+// ==========
+
+
+
+// screens/LibraryHubScreen.js
+import React, { useState, useEffect, useCallback, useContext } from "react";
 import {
   View,
   Text,
@@ -15,16 +22,32 @@ import {
   Dimensions,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import {SafeAreaView} from "react-native-safe-area-context"
-import {API_URL } from "@env"
+import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthContext } from "../../context/AuthContext";
+import { API_URL } from "@env";
 
 const { width } = Dimensions.get("window");
-const API_BASE = "http://10.254.24.169:5001"; // change to your IP
+
+// ─── Helpers ──────────────────────────────────────────────
+const getInitials = (name) => {
+  if (!name) return "?";
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2);
+};
 
 // ─── Main Component ──────────────────────────────────────
 export default function LibraryHubScreen({ navigation, route }) {
+  const { userData } = useContext(AuthContext);
+  const role = userData?.role || "ADMIN";
+  const userId = userData?.user_id;
+  const isAdmin = role === "ADMIN";
+  const isLibrarian = role === "LIBRARIAN";
+
   const schoolId = route.params?.schoolId || null;
-  const [isAdmin, setIsAdmin] = useState(true); // For demo; replace with AuthContext
 
   // ─── State ──────────────────────────────────────────────
   const [libraries, setLibraries] = useState([]);
@@ -36,7 +59,7 @@ export default function LibraryHubScreen({ navigation, route }) {
   // Add/Edit Modal
   const [modalVisible, setModalVisible] = useState(false);
   const [editingLib, setEditingLib] = useState(null);
-  const [form, setForm] = useState({ library_name: "", fine_per_day: "", school_ids: [] });
+  const [form, setForm] = useState({ library_name: "", fine_per_day: "", diary_fine: "", school_ids: [] });
   const [saving, setSaving] = useState(false);
 
   // Assign Modal
@@ -45,28 +68,50 @@ export default function LibraryHubScreen({ navigation, route }) {
   const [selectedLibrarianIds, setSelectedLibrarianIds] = useState([]);
   const [assigning, setAssigning] = useState(false);
 
-  // Unassign Modal
+  // Unassign Confirm
   const [unassignTarget, setUnassignTarget] = useState(null);
   const [unassigning, setUnassigning] = useState(false);
 
-  // Delete Modal
+  // Delete Confirm
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   // ─── Fetch Data ──────────────────────────────────────────
   const fetchLibraries = useCallback(async () => {
     setLoading(true);
     try {
-      const url = schoolId ? `${API_URL}/library/all?school_id=${schoolId}` : `${API_URL}/library/all`;
-      const response = await fetch(url);
+      const url = schoolId ? `/library/all?school_id=${schoolId}` : "/library/all";
+      const response = await fetch(`${API_URL}${url}`);
       const data = await response.json();
-      setLibraries(Array.isArray(data) ? data : []);
+      let librariesData = Array.isArray(data) ? data : [];
+
+      // If librarian, filter only assigned libraries
+      if (isLibrarian && userId) {
+        librariesData = librariesData.filter((lib) =>
+          Array.isArray(lib.assigned_users) &&
+          lib.assigned_users.some((u) => u.user_id === userId)
+        );
+        // If exactly one library, redirect directly to its dashboard (optional)
+        // In React Native we can navigate programmatically
+        if (librariesData.length === 1) {
+          // Navigate to the library dashboard
+          navigation.replace("LibraryDashboard", {
+            libraryId: librariesData[0].library_id,
+            schoolId: schoolId || librariesData[0].school_ids?.[0] || 1,
+            userId: userId,
+          });
+          setLoading(false);
+          return;
+        }
+      }
+
+      setLibraries(librariesData);
     } catch (error) {
       Alert.alert("Error", "Failed to load libraries.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [schoolId]);
+  }, [schoolId, isLibrarian, userId, navigation]);
 
   const fetchSchools = useCallback(async () => {
     try {
@@ -79,6 +124,7 @@ export default function LibraryHubScreen({ navigation, route }) {
   }, []);
 
   const fetchLibrarians = useCallback(async () => {
+    if (!isAdmin) return;
     try {
       const response = await fetch(`${API_URL}/staff/all/librarians`);
       const data = await response.json();
@@ -86,7 +132,7 @@ export default function LibraryHubScreen({ navigation, route }) {
     } catch (error) {
       console.error("Failed to fetch librarians:", error);
     }
-  }, []);
+  }, [isAdmin]);
 
   useEffect(() => {
     fetchLibraries();
@@ -97,6 +143,8 @@ export default function LibraryHubScreen({ navigation, route }) {
   const onRefresh = () => {
     setRefreshing(true);
     fetchLibraries();
+    fetchSchools();
+    if (isAdmin) fetchLibrarians();
   };
 
   // ─── Handlers ─────────────────────────────────────────────
@@ -105,6 +153,7 @@ export default function LibraryHubScreen({ navigation, route }) {
     setForm({
       library_name: "",
       fine_per_day: "",
+      diary_fine: "",
       school_ids: schoolId ? [Number(schoolId)] : [],
     });
     setModalVisible(true);
@@ -115,9 +164,19 @@ export default function LibraryHubScreen({ navigation, route }) {
     setForm({
       library_name: lib.library_name || "",
       fine_per_day: String(lib.fine_per_day || ""),
+      diary_fine: String(lib.diary_fine || ""),
       school_ids: lib.school_ids || [],
     });
     setModalVisible(true);
+  };
+
+  const toggleSchool = (schoolId) => {
+    setForm((prev) => ({
+      ...prev,
+      school_ids: prev.school_ids.includes(schoolId)
+        ? prev.school_ids.filter((id) => id !== schoolId)
+        : [...prev.school_ids, schoolId],
+    }));
   };
 
   const handleSave = async () => {
@@ -130,6 +189,7 @@ export default function LibraryHubScreen({ navigation, route }) {
       const payload = {
         library_name: form.library_name.trim(),
         fine_per_day: parseFloat(form.fine_per_day) || 0,
+        diary_fine: parseFloat(form.diary_fine) || 0,
         school_ids: form.school_ids,
       };
       const url = editingLib
@@ -173,6 +233,14 @@ export default function LibraryHubScreen({ navigation, route }) {
     setAssignModalVisible(true);
   };
 
+  const toggleLibrarian = (userId) => {
+    setSelectedLibrarianIds((prev) =>
+      prev.includes(userId)
+        ? prev.filter((id) => id !== userId)
+        : [...prev, userId]
+    );
+  };
+
   const handleAssign = async () => {
     if (selectedLibrarianIds.length === 0) {
       Alert.alert("Validation", "Select at least one librarian.");
@@ -181,11 +249,12 @@ export default function LibraryHubScreen({ navigation, route }) {
     setAssigning(true);
     try {
       for (const uid of selectedLibrarianIds) {
-        await fetch(`${API_URL}/library/${assignLib.library_id}/assign`, {
+        const response = await fetch(`${API_URL}/library/${assignLib.library_id}/assign`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ user_id: uid }),
         });
+        if (!response.ok) throw new Error("Assignment failed");
       }
       Alert.alert("Success", `${selectedLibrarianIds.length} librarian(s) assigned.`);
       setAssignModalVisible(false);
@@ -201,11 +270,12 @@ export default function LibraryHubScreen({ navigation, route }) {
     if (!unassignTarget) return;
     setUnassigning(true);
     try {
-      await fetch(`${API_URL}/library/${unassignTarget.library_id}/unassign`, {
+      const response = await fetch(`${API_URL}/library/${unassignTarget.library_id}/unassign`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ user_id: unassignTarget.userId }),
       });
+      if (!response.ok) throw new Error("Unassign failed");
       Alert.alert("Success", "Librarian unassigned.");
       setUnassignTarget(null);
       fetchLibraries();
@@ -246,15 +316,34 @@ export default function LibraryHubScreen({ navigation, route }) {
         <View style={styles.detailRow}>
           <Ionicons name="cash-outline" size={16} color="#64748B" />
           <Text style={styles.detailText}>
-            Fine: <Text style={styles.detailBold}>₹{lib.fine_per_day}/day</Text>
+            Book Fine: <Text style={styles.detailBold}>₹{lib.fine_per_day}/day</Text>
+          </Text>
+        </View>
+        <View style={styles.detailRow}>
+          <Ionicons name="book-outline" size={16} color="#64748B" />
+          <Text style={styles.detailText}>
+            Diary Fine: <Text style={styles.detailBold}>₹{lib.diary_fine || 0}</Text>
           </Text>
         </View>
 
         <View style={styles.detailRow}>
           <Ionicons name="school-outline" size={16} color="#64748B" />
-          <Text style={styles.detailText} numberOfLines={1}>
-            {schoolNames || "No schools linked"}
-          </Text>
+          <View style={styles.schoolChipsInline}>
+            {lib.school_ids && lib.school_ids.length > 0 ? (
+              lib.school_ids.map((sid) => {
+                const s = schools.find((sc) => sc.school_id === sid);
+                return (
+                  <View key={sid} style={styles.schoolChipInline}>
+                    <Text style={styles.schoolChipInlineText}>
+                      {s ? s.name : `School ${sid}`}
+                    </Text>
+                  </View>
+                );
+              })
+            ) : (
+              <Text style={styles.noSchoolText}>No schools linked</Text>
+            )}
+          </View>
         </View>
 
         <View style={styles.detailRow}>
@@ -295,17 +384,22 @@ export default function LibraryHubScreen({ navigation, route }) {
           )}
           <TouchableOpacity
             style={styles.enterBtn}
-            // onPress={() =>
-            //   navigation.navigate("LibraryDashboard", {
-            //     libraryId: lib.library_id,
-            //     schoolId: schoolId || lib.school_ids?.[0] || 1,
-            //   })
-            // }
-             onPress={() =>
-    navigation.navigate("LibraryDrawer", {
-      libraryId: lib.library_id,
-      schoolId: schoolId || lib.school_ids?.[0] || 1,
-    })}
+            onPress={() => {
+              // Determine navigation based on role
+              const targetSchoolId = schoolId || lib.school_ids?.[0] || 1;
+              if (isLibrarian && userId) {
+                navigation.navigate("LibraryDashboard", {
+                  libraryId: lib.library_id,
+                  schoolId: targetSchoolId,
+                  userId: userId,
+                });
+              } else {
+                navigation.navigate("LibraryDrawer", {
+                  libraryId: lib.library_id,
+                  schoolId: targetSchoolId,
+                });
+              }
+            }}
           >
             <Text style={styles.enterBtnText}>Enter Library</Text>
             <Ionicons name="chevron-forward" size={18} color="#0D1B4B" />
@@ -327,35 +421,31 @@ export default function LibraryHubScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* ─── Header ──────────────────────────────────────────── */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={26} color="#111827" />
-        </TouchableOpacity>
-        <View>
-          <Text style={styles.headerTitle}>Library Hub</Text>
-          <Text style={styles.headerSub}>
-            Manage your schools' libraries and their settings from one central location.
-          </Text>
-        </View>
-        {isAdmin && (
-          <TouchableOpacity style={styles.addButton} onPress={openAddModal}>
-            <Ionicons name="add" size={22} color="#fff" />
-          </TouchableOpacity>
-        )}
-      </View>
-
-      {/* ─── Library List ───────────────────────────────────── */}
-      <FlatList
-        data={libraries}
-        keyExtractor={(item) => String(item.library_id)}
-        renderItem={renderLibrary}
-        numColumns={width > 600 ? 2 : 1}
-        columnWrapperStyle={width > 600 ? styles.gridWrapper : null}
-        contentContainerStyle={styles.listContent}
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
+      >
+        {/* ─── Header ──────────────────────────────────────────── */}
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+            <Ionicons name="arrow-back" size={26} color="#111827" />
+          </TouchableOpacity>
+          <View style={styles.headerText}>
+            <Text style={styles.headerTitle}>Library Hub</Text>
+            <Text style={styles.headerSub}>
+              Manage your schools' libraries and their settings from one central location.
+            </Text>
+          </View>
+          {isAdmin && (
+            <TouchableOpacity style={styles.addButton} onPress={openAddModal}>
+              <Ionicons name="add" size={22} color="#fff" />
+            </TouchableOpacity>
+          )}
+        </View>
+
+        {/* ─── Library Cards ──────────────────────────────────── */}
+        {libraries.length === 0 ? (
           <View style={styles.emptyState}>
             <Ionicons name="library-outline" size={48} color="#CBD5E1" />
             <Text style={styles.emptyTitle}>No libraries found</Text>
@@ -365,8 +455,18 @@ export default function LibraryHubScreen({ navigation, route }) {
               </TouchableOpacity>
             )}
           </View>
-        }
-      />
+        ) : (
+          <FlatList
+            data={libraries}
+            keyExtractor={(item) => String(item.library_id)}
+            renderItem={renderLibrary}
+            numColumns={width > 600 ? 2 : 1}
+            columnWrapperStyle={width > 600 ? styles.gridWrapper : null}
+            scrollEnabled={false}
+            contentContainerStyle={styles.listContent}
+          />
+        )}
+      </ScrollView>
 
       {/* ─── Add/Edit Modal ─────────────────────────────────── */}
       <Modal visible={modalVisible} transparent animationType="slide">
@@ -386,11 +486,22 @@ export default function LibraryHubScreen({ navigation, route }) {
               />
             </View>
             <View style={styles.field}>
-              <Text style={styles.label}>Fine Per Day (₹)</Text>
+              <Text style={styles.label}>Book Fine (₹/day)</Text>
               <TextInput
                 style={styles.input}
                 value={form.fine_per_day}
                 onChangeText={(v) => setForm({ ...form, fine_per_day: v })}
+                keyboardType="numeric"
+                placeholder="0"
+                placeholderTextColor="#94A3B8"
+              />
+            </View>
+            <View style={styles.field}>
+              <Text style={styles.label}>Diary Fine (₹)</Text>
+              <TextInput
+                style={styles.input}
+                value={form.diary_fine}
+                onChangeText={(v) => setForm({ ...form, diary_fine: v })}
                 keyboardType="numeric"
                 placeholder="0"
                 placeholderTextColor="#94A3B8"
@@ -405,14 +516,7 @@ export default function LibraryHubScreen({ navigation, route }) {
                     <TouchableOpacity
                       key={s.school_id}
                       style={[styles.schoolChip, selected && styles.schoolChipSelected]}
-                      onPress={() => {
-                        setForm((prev) => ({
-                          ...prev,
-                          school_ids: selected
-                            ? prev.school_ids.filter((id) => id !== s.school_id)
-                            : [...prev.school_ids, s.school_id],
-                        }));
-                      }}
+                      onPress={() => toggleSchool(s.school_id)}
                     >
                       <Text style={[styles.schoolChipText, selected && styles.schoolChipTextSelected]}>
                         {s.name}
@@ -460,13 +564,7 @@ export default function LibraryHubScreen({ navigation, route }) {
                       <TouchableOpacity
                         key={l.user_id}
                         style={[styles.librarianItemModal, selected && styles.librarianItemModalSelected]}
-                        onPress={() => {
-                          setSelectedLibrarianIds((prev) =>
-                            prev.includes(l.user_id)
-                              ? prev.filter((id) => id !== l.user_id)
-                              : [...prev, l.user_id]
-                          );
-                        }}
+                        onPress={() => toggleLibrarian(l.user_id)}
                       >
                         <View style={styles.librarianCheckbox}>
                           {selected && <Ionicons name="checkmark" size={14} color="#fff" />}
@@ -513,7 +611,7 @@ export default function LibraryHubScreen({ navigation, route }) {
               <Text style={{ fontWeight: "700" }}>{unassignTarget?.library_name}</Text>? They will no longer manage this library.
             </Text>
             <View style={styles.modalActions}>
-              <TouchableOpacity style={[styles.modalButton, styles.cancelButton]} onPress={() => setUnassignTarget(null)} disabled={unassigning}>
+              <TouchableOpacity style={[styles.modalButton, styles.cancelButton]} onPress={() => setUnassignTarget(null)}>
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.modalButton, styles.deleteButton]} onPress={handleUnassign} disabled={unassigning}>
@@ -530,7 +628,7 @@ export default function LibraryHubScreen({ navigation, route }) {
           <View style={styles.confirmModal}>
             <Text style={styles.confirmTitle}>Delete Library</Text>
             <Text style={styles.confirmMessage}>
-              Delete "{deleteTarget?.library_name}"? All books and data will also be deleted. This cannot be undone.
+              Delete "<Text style={{ fontWeight: "700" }}>{deleteTarget?.library_name}</Text>"? All books and data will also be deleted. This cannot be undone.
             </Text>
             <View style={styles.modalActions}>
               <TouchableOpacity style={[styles.modalButton, styles.cancelButton]} onPress={() => setDeleteTarget(null)}>
@@ -558,17 +656,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
+  scrollContent: {
+    padding: 16,
+    paddingBottom: 40,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#fff",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E2E8F0",
+    marginBottom: 16,
   },
   backButton: {
     marginRight: 12,
+  },
+  headerText: {
+    flex: 1,
   },
   headerTitle: {
     fontSize: 22,
@@ -591,8 +692,7 @@ const styles = StyleSheet.create({
   },
 
   listContent: {
-    padding: 16,
-    paddingBottom: 40,
+    paddingBottom: 16,
   },
   gridWrapper: {
     justifyContent: "space-between",
@@ -650,6 +750,26 @@ const styles = StyleSheet.create({
   detailBold: {
     fontWeight: "700",
     color: "#0C1A22",
+  },
+  schoolChipsInline: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 4,
+  },
+  schoolChipInline: {
+    backgroundColor: "#E2E8F0",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+  },
+  schoolChipInlineText: {
+    fontSize: 10,
+    fontWeight: "600",
+    color: "#1e293b",
+  },
+  noSchoolText: {
+    fontSize: 13,
+    color: "#C0381A",
   },
   librarianList: {
     flex: 1,

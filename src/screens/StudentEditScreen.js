@@ -807,11 +807,17 @@ export default function StudentEditScreen({ navigation }) {
     <SafeAreaView style={styles.container}>
       {/* ─── Header ──────────────────────────────────────────── */}
       <View style={styles.header}>
-        <TouchableOpacity
+        {/* <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.backButton}
         >
           <Ionicons name="arrow-back" size={24} color="#111827" />
+        </TouchableOpacity> */}
+        <TouchableOpacity
+          onPress={() => navigation.openDrawer()}
+          style={{ marginRight: 12, padding: 4 }}
+        >
+          <Ionicons name="menu" size={28} color="#0C1A22" />
         </TouchableOpacity>
         <View>
           <Text style={styles.headerTitle}>Student Edit Requests</Text>
@@ -891,7 +897,7 @@ export default function StudentEditScreen({ navigation }) {
                   <Text style={styles.changesTitle}>Proposed Changes</Text>
 
                   {selectedRequest.proposed_data &&
-                  Object.keys(selectedRequest.proposed_data).length > 0 ? (
+                    Object.keys(selectedRequest.proposed_data).length > 0 ? (
                     <View style={styles.changesContainer}>
                       {Object.entries(selectedRequest.proposed_data).map(
                         ([key, value]) => (

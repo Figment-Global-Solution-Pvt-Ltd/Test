@@ -1,75 +1,3 @@
-// import React from 'react';
-// import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
-// import { Ionicons } from '@expo/vector-icons';
-// import { useNavigation } from '@react-navigation/native';
-
-// const TeacherDashboardScreen = () => {
-//   const navigation = useNavigation();
-
-//   return (
-//     <View style={styles.container}>
-//       {/* ─── Header with Menu Button ─── */}
-//       <View style={styles.header}>
-//         <TouchableOpacity
-//           onPress={() => navigation.openDrawer()}
-//           style={styles.menuButton}
-//         >
-//           <Ionicons name="menu" size={28} color="#0C1A22" />
-//         </TouchableOpacity>
-//         <Text style={styles.headerTitle}>Teacher Dashboard</Text>
-//       </View>
-
-//       {/* ─── Content ─── */}
-//       <View style={styles.content}>
-//         <Text style={styles.welcomeText}>Welcome, Teacher!</Text>
-//         <Text style={styles.subText}>This is your dashboard.</Text>
-//       </View>
-//     </View>
-//   );
-// };
-
-// export default TeacherDashboardScreen;
-
-// const styles = StyleSheet.create({
-//   container: {
-//     flex: 1,
-//     backgroundColor: '#f4f7fb',
-//   },
-//   header: {
-//     flexDirection: 'row',
-//     alignItems: 'center',
-//     paddingHorizontal: 16,
-//     paddingVertical: 14,
-//     backgroundColor: '#fff',
-//     borderBottomWidth: 1,
-//     borderBottomColor: '#E2E8F0',
-//   },
-//   menuButton: {
-//     marginRight: 12,
-//     padding: 4,
-//   },
-//   headerTitle: {
-//     fontSize: 20,
-//     fontWeight: '700',
-//     color: '#0C1A22',
-//   },
-//   content: {
-//     flex: 1,
-//     justifyContent: 'center',
-//     alignItems: 'center',
-//     paddingHorizontal: 20,
-//   },
-//   welcomeText: {
-//     fontSize: 24,
-//     fontWeight: '700',
-//     color: '#0C1A22',
-//     marginBottom: 8,
-//   },
-//   subText: {
-//     fontSize: 16,
-//     color: '#64748B',
-//   },
-// });
 
 // ================
 
@@ -92,7 +20,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import { API_URL } from "@env";
 import { useNavigation } from "@react-navigation/native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 
+console.log(API_URL)
 const { width } = Dimensions.get("window");
 
 // ─── Design Tokens ──────────────────────────────────────────
@@ -351,7 +282,7 @@ export default function TeacherDashboardScreen() {
   // ─── Main Render ──────────────────────────────────────────
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -518,7 +449,7 @@ export default function TeacherDashboardScreen() {
 
         <View style={{ height: 20 }} />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 

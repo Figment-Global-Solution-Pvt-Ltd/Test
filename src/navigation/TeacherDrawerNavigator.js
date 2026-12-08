@@ -8,6 +8,12 @@ import CustomDrawer from '../components/CustomDrawer';
 // ── Import Teacher Screens (only import what exists) ──
 import TeacherDashboardScreen from '../screens/Dashboards/TeacherDashboardScreen';
 import StudentsListScreen from '../SchoolScreens/student/StudentsListScreen';
+import MyTimetableScreen from '../SchoolScreens/MyTeaching/MyTimetableScreen';
+import SyllabusTrackerScreen from '../SchoolScreens/Syllabus/SyllabusTrackerScreen';
+import MyHomeworkScreen from '../SchoolScreens/MyTeaching/MyHomeworkScreen';
+import TeacherExamDashboardScreen from '../screens/Dashboards/TeacherExamDashboardScreen';
+import LabBookingsScreen from '../SchoolScreens/Lab/LabBookingsScreen';
+import LeaveManagementScreen from '../screens/LeaveManagementScreen';
 // import StudentScreen from '../screens/StudentScreen';
 // import MyTimetableScreen from '../screens/MyTimetableScreen';
 // import SyllabusTrackerScreen from '../screens/SyllabusTrackerScreen';
@@ -48,18 +54,13 @@ export default function TeacherDrawerNavigator() {
     >
       {/* ── Teacher Screens ── */}
       <Drawer.Screen name="TeacherDashboard" component={TeacherDashboardScreen} />
-            <Drawer.Screen name="StudentScreen" component={StudentsListScreen} />
-
-      {/* <Drawer.Screen name="StudentAttendanceScreen" component={StudentAttendanceScreen} />
-      
+      <Drawer.Screen name="StudentScreen" component={StudentsListScreen} />
       <Drawer.Screen name="MyTimetableScreen" component={MyTimetableScreen} />
       <Drawer.Screen name="SyllabusTrackerScreen" component={SyllabusTrackerScreen} />
-      <Drawer.Screen name="HomeworkTestsScreen" component={HomeworkTestsScreen} />
-      <Drawer.Screen name="ExaminationsScreen" component={ExaminationsScreen} />
-      <Drawer.Screen name="SubjectTeachersScreen" component={SubjectTeachersScreen} />
+      <Drawer.Screen name="MyHomeworkScreen" component={MyHomeworkScreen} />
+      <Drawer.Screen name="ExaminationsScreen" component={TeacherExamDashboardScreen} />
       <Drawer.Screen name="LabBookingsScreen" component={LabBookingsScreen} />
       <Drawer.Screen name="LeaveManagementScreen" component={LeaveManagementScreen} />
-      <Drawer.Screen name="ChatScreen" component={ChatScreen} /> */}
     </Drawer.Navigator>
   );
 }
