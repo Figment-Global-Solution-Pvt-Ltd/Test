@@ -1,4 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+
+
+// screens/AddNoticeScreen.js
+import React, { useState, useEffect, useCallback, useContext } from "react";
 import {
   View,
   Text,
@@ -13,31 +16,46 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthContext } from "../../context/AuthContext";
+import { API_URL } from "@env";
 
 const { width } = Dimensions.get("window");
-const API_BASE = "http://10.254.24.169:5001"; // change to your IP
 
 // ─── Constants ──────────────────────────────────────────────
 const CATEGORIES = ["Academic", "Event", "Meeting", "Competition", "General"];
 const PRIORITIES = ["High", "Medium", "Low"];
 
-// ─── House Theme (for colors) ──────────────────────────────
+// ─── House filtering & themes ──────────────────────────────
+const JUNIOR_HOUSES = ["Pelvat", "Coppel", "Dufresne"];
+const SENIOR_HOUSES = ["S.F.S.", "Don Bosco"];
+
+// House theme mapping (colors and crest)
 const HOUSE_THEMES = {
-  "Pelvat House": { bg: "rgba(91,184,212,0.12)", color: "#3A95AF" },
-  "Coppel House": { bg: "rgba(26,74,58,0.12)", color: "#1A4A3A" },
-  "Dufresne House": { bg: "rgba(201,168,0,0.12)", color: "#7A6400" },
-  "Shield House": { bg: "rgba(192,56,26,0.10)", color: "#C0381A" },
-  "Lion House": { bg: "rgba(245,216,0,0.18)", color: "#7A6400" },
+  Pelvat: { bg: "rgba(255,59,48,0.12)", color: "#ff3b30", crest: "shield" },
+  Coppel: { bg: "rgba(0,122,255,0.12)", color: "#007aff", crest: "shield" },
+  Dufresne: { bg: "rgba(52,199,89,0.12)", color: "#34c759", crest: "shield" },
+  "S.F.S.": { bg: "rgba(255,204,0,0.16)", color: "#ffcc00", crest: "star" },
+  "Don Bosco": { bg: "rgba(175,82,222,0.12)", color: "#af52de", crest: "school" },
 };
 
-// ─── Helpers ──────────────────────────────────────────────
 const getHouseTheme = (houseName) => {
-  return HOUSE_THEMES[houseName] || { bg: "rgba(12,26,34,0.07)", color: "#475569" };
+  return HOUSE_THEMES[houseName] || { bg: "rgba(12,26,34,0.07)", color: "#475569", crest: "shield" };
+};
+
+// ─── Helper: filter houses based on classes ──────────────
+const filterHousesForClasses = (allHouses, classNames) => {
+  if (!allHouses || allHouses.length === 0) return [];
+  const hasSenior = classNames.some((cls) => cls === "11" || cls === "12");
+  const hasJunior = classNames.some((cls) => cls !== "11" && cls !== "12");
+  if (hasSenior && hasJunior) return allHouses;
+  const allowedNames = hasSenior ? SENIOR_HOUSES : JUNIOR_HOUSES;
+  return allHouses.filter((h) => allowedNames.includes(h.name));
 };
 
 // ─── Main Component ──────────────────────────────────────
 export default function AddNoticeScreen({ navigation, route }) {
-  const schoolId = route.params?.schoolId || 1;
+  const { userData } = useContext(AuthContext);
+  const schoolId = route.params?.schoolId || userData?.school_id || 1;
 
   // ─── State ──────────────────────────────────────────────
   const [form, setForm] = useState({
@@ -48,7 +66,8 @@ export default function AddNoticeScreen({ navigation, route }) {
   });
   const [classes, setClasses] = useState([]);
   const [selectedClasses, setSelectedClasses] = useState([]);
-  const [houses, setHouses] = useState([]);
+  const [allHouses, setAllHouses] = useState([]);
+  const [eligibleHouses, setEligibleHouses] = useState([]);
   const [selectedHouses, setSelectedHouses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
@@ -63,8 +82,8 @@ export default function AddNoticeScreen({ navigation, route }) {
     const fetchData = async () => {
       try {
         const [classesRes, housesRes] = await Promise.all([
-          fetch(`${API_BASE}/api/classes?school_id=${schoolId}`),
-          fetch(`${API_BASE}/api/houses`),
+          fetch(`${API_URL}/classes?school_id=${schoolId}`),
+          fetch(`${API_URL}/houses`),
         ]);
         const classesData = await classesRes.json();
         const housesData = await housesRes.json();
@@ -83,9 +102,11 @@ export default function AddNoticeScreen({ navigation, route }) {
         });
         setClasses(sorted);
 
-        // Houses: use all houses for simplicity (you can implement filterHousesForClasses if needed)
+        // Filter houses based on classes
         const houseList = Array.isArray(housesData) ? housesData : [];
-        setHouses(houseList);
+        setAllHouses(houseList);
+        const eligible = filterHousesForClasses(houseList, sorted);
+        setEligibleHouses(eligible);
       } catch (error) {
         Alert.alert("Error", "Failed to load data.");
       } finally {
@@ -109,12 +130,12 @@ export default function AddNoticeScreen({ navigation, route }) {
     );
   };
 
-  const allHousesSelected = houses.length > 0 && selectedHouses.length === houses.length;
+  const allHousesSelected = eligibleHouses.length > 0 && selectedHouses.length === eligibleHouses.length;
   const someHousesSelected = selectedHouses.length > 0 && !allHousesSelected;
 
   const handleSelectAllHouses = () => {
     setSelectedHouses(
-      allHousesSelected ? [] : houses.map((h) => h.name || h.house_name || `House ${h.house_id}`)
+      allHousesSelected ? [] : eligibleHouses.map((h) => h.name)
     );
   };
 
@@ -146,7 +167,7 @@ export default function AddNoticeScreen({ navigation, route }) {
         target_classes: selectedClasses,
         target_houses: selectedHouses,
       };
-      const response = await fetch(`${API_BASE}/api/notices`, {
+      const response = await fetch(`${API_URL}/notices`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
@@ -331,7 +352,7 @@ export default function AddNoticeScreen({ navigation, route }) {
           </View>
 
           {/* ─── House Selection ───────────────────────────────── */}
-          {houses.length > 0 && (
+          {eligibleHouses.length > 0 && (
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <Ionicons name="home-outline" size={18} color="#5BB8D4" />
@@ -360,8 +381,8 @@ export default function AddNoticeScreen({ navigation, route }) {
                 </TouchableOpacity>
 
                 <View style={styles.houseGrid}>
-                  {houses.map((house) => {
-                    const houseName = house.name || house.house_name || `House ${house.house_id}`;
+                  {eligibleHouses.map((house) => {
+                    const houseName = house.name;
                     const theme = getHouseTheme(houseName);
                     const isChecked = selectedHouses.includes(houseName);
                     return (
@@ -377,10 +398,10 @@ export default function AddNoticeScreen({ navigation, route }) {
                           {isChecked && <Ionicons name="checkmark" size={14} color="#fff" />}
                         </View>
                         <View style={[styles.houseBadge, { backgroundColor: theme.bg }]}>
-                          <Ionicons name="shield-outline" size={14} color={theme.color} />
+                          <Ionicons name={theme.crest === "star" ? "star" : theme.crest === "school" ? "school" : "shield"} size={14} color={theme.color} />
                         </View>
                         <Text style={[styles.houseName, isChecked && { color: theme.color, fontWeight: "700" }]}>
-                          {houseName}
+                          {houseName} House
                         </Text>
                       </TouchableOpacity>
                     );
@@ -395,7 +416,8 @@ export default function AddNoticeScreen({ navigation, route }) {
                     const theme = getHouseTheme(name);
                     return (
                       <View key={name} style={[styles.chip, { borderColor: theme.color + "30", backgroundColor: theme.bg }]}>
-                        <Text style={[styles.chipText, { color: theme.color }]}>{name}</Text>
+                        <Ionicons name={theme.crest === "star" ? "star" : theme.crest === "school" ? "school" : "shield"} size={12} color={theme.color} />
+                        <Text style={[styles.chipText, { color: theme.color }]}>{name} House</Text>
                         <TouchableOpacity onPress={() => toggleHouse(name)}>
                           <Ionicons name="close-circle" size={16} color={theme.color} />
                         </TouchableOpacity>
@@ -738,3 +760,5 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 });
+
+

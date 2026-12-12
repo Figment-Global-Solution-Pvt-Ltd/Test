@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
+import {API_URL} from "@env"
 
 const { width } = Dimensions.get("window");
 const API_BASE = "http://10.254.24.169:5001"; // change to your IP
@@ -60,9 +61,10 @@ const getHouseTheme = (houseName) => {
 
 // ─── Main Component ──────────────────────────────────────
 export default function ViewNoticeScreen({ navigation, route }) {
-  const { noticeId } = route.params || {};
+  const { noticeId ,schoolId } = route.params || {};
   const [userRole, setUserRole] = useState("ADMIN"); // For demo; replace with AuthContext
   const canEdit = ["ADMIN", "CLERK", "OFFICE_ADMIN"].includes(userRole);
+
 
   // ─── State ──────────────────────────────────────────────
   const [notice, setNotice] = useState(null);
@@ -80,7 +82,7 @@ export default function ViewNoticeScreen({ navigation, route }) {
     const fetchNotice = async () => {
       setLoading(true);
       try {
-        const response = await fetch(`${API_BASE}/api/notices/${noticeId}`);
+        const response = await fetch(`${API_URL}/notices/${noticeId}`);
         if (!response.ok) throw new Error("Failed to fetch");
         const data = await response.json();
         setNotice(data);
@@ -142,7 +144,7 @@ export default function ViewNoticeScreen({ navigation, route }) {
           {canEdit && (
             <TouchableOpacity
               style={styles.editButton}
-              onPress={() => navigation.navigate("EditNotice", { noticeId: notice.notice_id })}
+              onPress={() => navigation.navigate("EditNotice", { noticeId: notice.notice_id, schoolId:schoolId })}
             >
               <Ionicons name="create-outline" size={18} color="#1B3A50" />
               <Text style={styles.editButtonText}>Edit</Text>

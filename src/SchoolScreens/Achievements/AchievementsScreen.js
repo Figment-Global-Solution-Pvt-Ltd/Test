@@ -1,5 +1,10 @@
 
-// screens/AchievementsScreen.j
+
+// =================
+
+
+
+// screens/AchievementsScreen.js
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   View,
@@ -15,15 +20,15 @@ import {
   ScrollView,
   Dimensions,
   Image,
-  StatusBar,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
-import { SafeAreaView } from "react-native-safe-area-context";
-import {API_URL } from "@env"
+import DateTimePicker from "@react-native-community/datetimepicker";
+import { AuthContext } from "../../context/AuthContext";
+import { API_URL } from "@env";
+import {  SafeAreaView} from "react-native-safe-area-context"
 
 const { width } = Dimensions.get("window");
-const API_BASE = "http://10.254.24.169:5001"; // change to your IP
 const PAGE_SIZE = 6;
 
 // ─── Constants ──────────────────────────────────────────────
@@ -84,12 +89,13 @@ const getInitials = (name) => {
 
 // ─── Main Component ──────────────────────────────────────
 export default function AchievementsScreen({ navigation, route }) {
-  const schoolId = route.params?.schoolId || 1;
-  const [userRole, setUserRole] = useState("ADMIN"); // For demo; replace with AuthContext
-  const canAdd = ["ADMIN", "CLERK", "OFFICE_ADMIN"].includes(userRole);
+  const { userData } = React.useContext(AuthContext);
+  const schoolId = route.params?.schoolId || userData?.school_id || 1;
+  const userRole = userData?.role || "ADMIN";
+  const canAdd = ["ADMIN", "CLERK", "OFFICE_ADMIN", "HEAD_MASTER"].includes(userRole);
   const canEdit = canAdd;
   const canDelete = canAdd;
-
+console.log(schoolId)
   // ─── State ──────────────────────────────────────────────
   const [achievements, setAchievements] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -117,6 +123,10 @@ export default function AchievementsScreen({ navigation, route }) {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [studentPhotoUrl, setStudentPhotoUrl] = useState(null);
   const [photoError, setPhotoError] = useState("");
+
+  // Date picker
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [tempDate, setTempDate] = useState(new Date());
 
   // Delete
   const [deleteModalVisible, setDeleteModalVisible] = useState(false);
@@ -408,6 +418,21 @@ export default function AchievementsScreen({ navigation, route }) {
     }
   };
 
+  // ─── Date Picker Handlers ──────────────────────────────
+  const handleDateChange = (event, selectedDate) => {
+    setShowDatePicker(false);
+    if (selectedDate) {
+      const dateStr = selectedDate.toISOString().split("T")[0];
+      setForm({ ...form, achievement_date: dateStr });
+    }
+  };
+
+  const openDatePicker = () => {
+    const currentDate = form.achievement_date ? new Date(form.achievement_date) : new Date();
+    setTempDate(currentDate);
+    setShowDatePicker(true);
+  };
+
   // ─── Render Achievement Card ─────────────────────────────
   const renderAchievementCard = ({ item, featured = false }) => {
     const levelColor = LEVEL_COLORS[item.level] || "#64748B";
@@ -496,43 +521,29 @@ export default function AchievementsScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
+      {/* ─── Custom Header with Back Button ────────────────── */}
+      <View style={styles.customHeader}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color="#fff" />
+        </TouchableOpacity>
+        <View style={styles.headerTitleContainer}>
+          <Text style={styles.headerTitle}>Student Achievements</Text>
+          <Text style={styles.headerSub}>Hall of Excellence</Text>
+        </View>
+        {canAdd && (
+          <TouchableOpacity style={styles.headerAddButton} onPress={openAddModal}>
+            <Ionicons name="add" size={22} color="#000000" />
+          </TouchableOpacity>
+        )}
+      </View>
+
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         showsVerticalScrollIndicator={false}
       >
-        {/* ─── Hero Header ────────────────────────────────────── */}
+        {/* ─── Hero Stats ────────────────────────────────────── */}
         <View style={styles.hero}>
-          <View style={styles.heroTop}>
-            <View style={styles.heroTitle}>
-              <View style={styles.heroIcon}>
-                <Ionicons name="trophy" size={24} color="#0C1A22" />
-              </View>
-              <View>
-                <Text style={styles.heroTitleText}>Student Achievements</Text>
-                <Text style={styles.heroSubtitle}>Hall of Excellence</Text>
-              </View>
-            </View>
-            <View style={styles.heroActions}>
-              {/* <View style={styles.searchContainer}>
-                <Ionicons name="search" size={18} color="rgba(255,255,255,0.7)" />
-                <TextInput
-                  style={styles.searchInput}
-                  placeholder="Search achievements…"
-                  placeholderTextColor="rgba(255,255,255,0.65)"
-                  value={search}
-                  onChangeText={setSearch}
-                />
-              </View> */}
-              {canAdd && (
-                <TouchableOpacity style={styles.addButton} onPress={openAddModal}>
-                  <Ionicons name="add" size={20} color="#0C1A22" />
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-
-          {/* Stats */}
           <View style={styles.statsRow}>
             <View style={styles.statItem}>
               <Text style={styles.statValue}>{totalCount}</Text>
@@ -659,10 +670,11 @@ export default function AchievementsScreen({ navigation, route }) {
 
               {/* Student Search */}
               <View style={styles.field}>
-                <Text style={styles.label}>Student Name *</Text>
+                <Text style={styles.label}>Student Name <Text style={styles.required}>*</Text></Text>
                 <TextInput
                   style={styles.input}
                   placeholder="Type to search students…"
+                  placeholderTextColor="#94A3B8"
                   value={studentInput}
                   onChangeText={(v) => {
                     setStudentInput(v);
@@ -705,26 +717,36 @@ export default function AchievementsScreen({ navigation, route }) {
                     value={form.class_id}
                     onChangeText={(v) => setForm({ ...form, class_id: v })}
                     placeholder="e.g. 10"
+                    placeholderTextColor="#94A3B8"
                   />
                 </View>
                 <View style={[styles.field, { flex: 1, marginLeft: 8 }]}>
                   <Text style={styles.label}>Achievement Date</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="YYYY-MM-DD"
-                    value={form.achievement_date}
-                    onChangeText={(v) => setForm({ ...form, achievement_date: v })}
-                  />
+                  <TouchableOpacity style={styles.dateButton} onPress={openDatePicker}>
+                    <Text style={form.achievement_date ? styles.dateText : styles.datePlaceholder}>
+                      {form.achievement_date ? formatDate(form.achievement_date) : "Select date"}
+                    </Text>
+                    <Ionicons name="calendar-outline" size={18} color="#64748B" />
+                  </TouchableOpacity>
+                  {showDatePicker && (
+                    <DateTimePicker
+                      value={tempDate}
+                      mode="date"
+                      display="default"
+                      onChange={handleDateChange}
+                    />
+                  )}
                 </View>
               </View>
 
               <View style={styles.field}>
-                <Text style={styles.label}>Title *</Text>
+                <Text style={styles.label}>Title <Text style={styles.required}>*</Text></Text>
                 <TextInput
                   style={styles.input}
                   value={form.title}
                   onChangeText={(v) => setForm({ ...form, title: v })}
                   placeholder="e.g. First Prize in Science Olympiad"
+                  placeholderTextColor="#94A3B8"
                 />
               </View>
 
@@ -735,6 +757,7 @@ export default function AchievementsScreen({ navigation, route }) {
                   value={form.description}
                   onChangeText={(v) => setForm({ ...form, description: v })}
                   placeholder="Brief overview of the achievement…"
+                  placeholderTextColor="#94A3B8"
                   multiline
                   numberOfLines={3}
                   textAlignVertical="top"
@@ -748,6 +771,7 @@ export default function AchievementsScreen({ navigation, route }) {
                   value={form.achievements}
                   onChangeText={(v) => setForm({ ...form, achievements: v })}
                   placeholder="List specific achievements, awards, scores, etc."
+                  placeholderTextColor="#94A3B8"
                   multiline
                   numberOfLines={4}
                   textAlignVertical="top"
@@ -854,7 +878,7 @@ export default function AchievementsScreen({ navigation, route }) {
                 <Text style={styles.cancelButtonText}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.modalButton, styles.saveButton]} onPress={handleSave} disabled={submitting}>
-                {submitting ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.saveButtonText}>{editingId ? "Save" : "Add"}</Text>}
+                {submitting ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.saveButtonText}>{editingId ? "Update" : "Add"}</Text>}
               </TouchableOpacity>
             </View>
           </View>
@@ -900,72 +924,54 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingBottom: 40,
   },
-  hero: {
-    backgroundColor: "#0C1A22",
+
+  // ─── Custom Header ──────────────────────────────────────
+  customHeader: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 16,
-    paddingVertical: 20,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    paddingVertical: 12,
+    // backgroundColor: "#fff",
+     backgroundColor: "#0C1A22",
+    borderBottomWidth: 1,
+    borderBottomColor: "#6074806f",
   },
-  heroTop: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    marginBottom: 16,
+  backButton: {
+    padding: 4,
+    marginRight: 8,
   },
-  heroTitle: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
+  headerTitleContainer: {
+    flex: 1,
   },
-  heroIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    backgroundColor: "#C9A800",
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  heroTitleText: {
+  headerTitle: {
     fontSize: 18,
     fontWeight: "900",
-    color: "#fff",
+    color: "#f2f5f7",
+    letterSpacing: -0.3,
   },
-  heroSubtitle: {
+  headerSub: {
     fontSize: 11,
-    color: "rgba(201,168,0,0.8)",
-    fontWeight: "500",
+    color: "#C9A800",
+    fontWeight: "600",
     textTransform: "uppercase",
     letterSpacing: 0.8,
   },
-  heroActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  searchContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "rgba(255,255,255,0.14)",
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    height: 36,
-    width: 140,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 13,
-    color: "#fff",
-    paddingVertical: 4,
-    paddingHorizontal: 6,
-  },
-  addButton: {
+  headerAddButton: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: "#C9A800",
+    // backgroundColor: "#76797a",
+     backgroundColor: "#C9A800",
     justifyContent: "center",
     alignItems: "center",
+  },
+
+  // ─── Hero Stats ──────────────────────────────────────────
+  hero: {
+    backgroundColor: "#0C1A22",
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    marginHorizontal: 0,
   },
   statsRow: {
     flexDirection: "row",
@@ -975,7 +981,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   statValue: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: "900",
     color: "#F5D800",
   },
@@ -986,6 +992,8 @@ const styles = StyleSheet.create({
     textTransform: "uppercase",
     letterSpacing: 0.6,
   },
+
+  // ─── Category Filter ──────────────────────────────────────
   categoryContainer: {
     backgroundColor: "#fff",
     paddingHorizontal: 16,
@@ -1042,6 +1050,8 @@ const styles = StyleSheet.create({
   categoryCountTextActive: {
     color: "#fff",
   },
+
+  // ─── List ──────────────────────────────────────────────────
   listContainer: {
     paddingHorizontal: 16,
     paddingTop: 12,
@@ -1086,6 +1096,8 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
     marginBottom: 8,
   },
+
+  // ─── Cards ──────────────────────────────────────────────────
   card: {
     backgroundColor: "#fff",
     borderRadius: 12,
@@ -1194,6 +1206,8 @@ const styles = StyleSheet.create({
   actionBtn: {
     padding: 4,
   },
+
+  // ─── Pagination ──────────────────────────────────────────
   pagination: {
     flexDirection: "row",
     justifyContent: "center",
@@ -1219,7 +1233,7 @@ const styles = StyleSheet.create({
     color: "#0C1A22",
   },
 
-  // ── Modal ──────────────────────────────────────────────
+  // ─── Modal ──────────────────────────────────────────────
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",
@@ -1264,6 +1278,9 @@ const styles = StyleSheet.create({
     color: "#1e293b",
     marginBottom: 4,
   },
+  required: {
+    color: "#EF4444",
+  },
   input: {
     borderWidth: 1,
     borderColor: "#CBD5E1",
@@ -1295,6 +1312,25 @@ const styles = StyleSheet.create({
   dropdownText: {
     fontSize: 14,
     color: "#0C1A22",
+  },
+  dateButton: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#CBD5E1",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    backgroundColor: "#fff",
+  },
+  dateText: {
+    fontSize: 14,
+    color: "#0C1A22",
+  },
+  datePlaceholder: {
+    fontSize: 14,
+    color: "#94A3B8",
   },
   dropdownContainer: {
     backgroundColor: "#fff",
@@ -1466,3 +1502,4 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
 });
+

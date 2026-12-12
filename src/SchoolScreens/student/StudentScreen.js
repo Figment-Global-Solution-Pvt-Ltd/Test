@@ -1,6 +1,7 @@
 
-// // screens/student/StudentListScreen.js
+// ====================== dynamic student list screen =======
 
+// // screens/student/StudentListScreen.js
 // import React, { useState, useEffect, useCallback, useMemo } from "react";
 // import {
 //   View,
@@ -15,14 +16,14 @@
 //   RefreshControl,
 //   ScrollView,
 //   Dimensions,
+//   Platform,
 // } from "react-native";
-// import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
+// import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 // import { useFocusEffect } from "@react-navigation/native";
-// import {SafeAreaView} from "react-native-safe-area-context"
-// import {API_URL} from "@env"
+// import { SafeAreaView } from "react-native-safe-area-context";
+// import { API_URL } from "@env";
 
 // const { width } = Dimensions.get("window");
-// const API_BASE = "http://10.254.24.169:5001"; // change to your IP
 // const PAGE_SIZE = 10;
 
 // // ─── Helpers ──────────────────────────────────────────────
@@ -37,12 +38,18 @@
 //   return d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
 // };
 
+// const fmtINR = (amount) => {
+//   const n = parseFloat(amount || 0);
+//   if (n >= 10000000) return `₹${(n / 10000000).toFixed(1)}Cr`;
+//   if (n >= 100000) return `₹${(n / 100000).toFixed(1)}L`;
+//   if (n >= 1000) return `₹${(n / 1000).toFixed(1)}K`;
+//   return `₹${n.toLocaleString("en-IN")}`;
+// };
+
 // // ─── Main Component ──────────────────────────────────────
-// export default function StudentScreen({ navigation, route }) {
-//   // Get schoolId from route params (passed from dashboard card)
-//   const schoolId = route?.params?.schoolId || 
-//                    route?.params?.params?.schoolId || 
-//                    1; 
+// export default function StudentListScreen({ navigation, route }) {
+//   // Get schoolId from route params
+//   const schoolId = route?.params?.schoolId || route?.params?.params?.schoolId || 1;
 
 //   // ─── State ──────────────────────────────────────────────
 //   const [students, setStudents] = useState([]);
@@ -52,7 +59,11 @@
 //   const [searchQuery, setSearchQuery] = useState("");
 //   const [classFilter, setClassFilter] = useState("");
 //   const [sectionFilter, setSectionFilter] = useState("");
+//   const [admissionTypeFilter, setAdmissionTypeFilter] = useState("");
+//   const [genderFilter, setGenderFilter] = useState("");
+//   const [sortBy, setSortBy] = useState("");
 //   const [classes, setClasses] = useState([]);
+//   const [feeStatus, setFeeStatus] = useState({});
 //   const [page, setPage] = useState(1);
 //   const [totalPages, setTotalPages] = useState(1);
 //   const [showFilters, setShowFilters] = useState(false);
@@ -69,7 +80,6 @@
 //   const fetchStudents = useCallback(async () => {
 //     setLoading(true);
 //     try {
-//       // Get students for the school
 //       const url = `${API_URL}/students?school_id=${schoolId}`;
 //       const response = await fetch(url);
 //       const data = await response.json();
@@ -93,19 +103,58 @@
 //     }
 //   }, [schoolId]);
 
+//   // Fetch fee status
+//   const fetchFeeStatus = useCallback(async () => {
+//     try {
+//       const response = await fetch(`${API_URL}/receipts/fee-status?school_id=${schoolId}`);
+//       const data = await response.json();
+//       setFeeStatus(data || {});
+//     } catch (error) {
+//       console.error("Failed to load fee status:", error);
+//     }
+//   }, [schoolId]);
+
 //   useFocusEffect(
 //     useCallback(() => {
 //       fetchStudents();
 //       fetchClasses();
-//     }, [fetchStudents, fetchClasses])
+//       fetchFeeStatus();
+//     }, [fetchStudents, fetchClasses, fetchFeeStatus])
 //   );
 
 //   const onRefresh = () => {
 //     setRefreshing(true);
 //     fetchStudents();
+//     fetchClasses();
+//     fetchFeeStatus();
 //   };
 
 //   // ─── Filtering and Pagination ──────────────────────────
+//   const uniqueClasses = useMemo(() => {
+//     const classNames = classes.length > 0
+//       ? classes.map((c) => c.class_name)
+//       : [...new Set(students.map((s) => s.class_id).filter(Boolean))];
+//     return classNames.sort((a, b) => {
+//       const numA = parseInt(a),
+//         numB = parseInt(b);
+//       if (isNaN(numA) && isNaN(numB)) return a.localeCompare(b);
+//       if (isNaN(numA)) return -1;
+//       if (isNaN(numB)) return 1;
+//       return numA - numB;
+//     });
+//   }, [classes, students]);
+
+//   const availableSections = useMemo(() => {
+//     const found = classes.find((c) => String(c.class_name) === String(classFilter));
+//     return found?.sections?.map((s) => s.name).filter(Boolean) || [];
+//   }, [classes, classFilter]);
+
+//   const uniqueSections = useMemo(() => {
+//     return availableSections.length > 0
+//       ? availableSections
+//       : [...new Set(students.map((s) => s.section_id).filter(Boolean))].sort();
+//   }, [availableSections, students]);
+
 //   useEffect(() => {
 //     let filtered = students.filter((s) => s.status !== "inactive");
 
@@ -117,7 +166,9 @@
 //           (s.first_name && s.first_name.toLowerCase().includes(q)) ||
 //           (s.last_name && s.last_name.toLowerCase().includes(q)) ||
 //           (s.admission_number && s.admission_number.toLowerCase().includes(q)) ||
-//           (s.phone_number && s.phone_number.includes(q))
+//           (s.phone_number && s.phone_number.includes(q)) ||
+//           (s.email && s.email.toLowerCase().includes(q)) ||
+//           (s.roll_number && s.roll_number.toLowerCase().includes(q))
 //       );
 //     }
 
@@ -131,7 +182,58 @@
 //       filtered = filtered.filter((s) => String(s.section_id) === String(sectionFilter));
 //     }
 
-//     // Sort by name or admission number? We'll keep as is.
+//     // Admission Type filter
+//     if (admissionTypeFilter) {
+//       filtered = filtered.filter((s) => String(s.admission_type || "").toLowerCase() === admissionTypeFilter.toLowerCase());
+//     }
+
+//     // Gender filter
+//     if (genderFilter) {
+//       filtered = filtered.filter((s) => String(s.gender || "").toLowerCase() === genderFilter.toLowerCase());
+//     }
+
+//     // Sorting
+//     if (sortBy === "reg_asc") {
+//       filtered = [...filtered].sort((a, b) => {
+//         const ra = parseInt(String(a.admission_number || "").replace(/\D/g, "")) || 99999;
+//         const rb = parseInt(String(b.admission_number || "").replace(/\D/g, "")) || 99999;
+//         return ra - rb;
+//       });
+//     } else if (sortBy === "reg_desc") {
+//       filtered = [...filtered].sort((a, b) => {
+//         const ra = parseInt(String(a.admission_number || "").replace(/\D/g, "")) || 0;
+//         const rb = parseInt(String(b.admission_number || "").replace(/\D/g, "")) || 0;
+//         return rb - ra;
+//       });
+//     } else if (sortBy === "admission_date") {
+//       filtered = [...filtered].sort((a, b) => {
+//         const da = a.admission_date ? new Date(a.admission_date).getTime() : 0;
+//         const db = b.admission_date ? new Date(b.admission_date).getTime() : 0;
+//         return db - da;
+//       });
+//     } else {
+//       // Default sort: class → section → roll number
+//       const classRank = (cls) => {
+//         if (!cls) return 999;
+//         const c = String(cls).trim();
+//         if (c === "Nursery") return 1;
+//         if (c === "JR KG") return 2;
+//         if (c === "SR KG") return 3;
+//         const n = parseInt(c);
+//         return isNaN(n) ? 999 : 3 + n;
+//       };
+//       filtered = [...filtered].sort((a, b) => {
+//         const classA = classRank(a.class_id);
+//         const classB = classRank(b.class_id);
+//         if (classA !== classB) return classA - classB;
+//         const secA = String(a.section_id || "");
+//         const secB = String(b.section_id || "");
+//         if (secA !== secB) return secA.localeCompare(secB);
+//         const rollA = parseInt(String(a.roll_number || "").replace(/\D/g, "")) || 99999;
+//         const rollB = parseInt(String(b.roll_number || "").replace(/\D/g, "")) || 99999;
+//         return rollA - rollB;
+//       });
+//     }
 
 //     // Paginate
 //     const total = filtered.length;
@@ -141,12 +243,12 @@
 //     const start = (page - 1) * PAGE_SIZE;
 //     const end = start + PAGE_SIZE;
 //     setFilteredStudents(filtered.slice(start, end));
-//   }, [students, searchQuery, classFilter, sectionFilter, page]);
+//   }, [students, searchQuery, classFilter, sectionFilter, admissionTypeFilter, genderFilter, sortBy, page]);
 
 //   // Reset page when filters change
 //   useEffect(() => {
 //     setPage(1);
-//   }, [searchQuery, classFilter, sectionFilter]);
+//   }, [searchQuery, classFilter, sectionFilter, admissionTypeFilter, genderFilter, sortBy]);
 
 //   // ─── Handlers ────────────────────────────────────────────
 //   const handleView = (id) => {
@@ -236,6 +338,8 @@
 //     const fullName = `${student.first_name || ""} ${student.last_name || ""}`.trim() || "Unknown";
 //     const hasPending = parseFloat(student.previous_year_pending || 0) > 0;
 //     const isDemoted = student.is_demoted;
+//     const feeStatusItem = feeStatus[student.student_id];
+//     const isPaid = feeStatusItem?.fully_paid;
 
 //     return (
 //       <View style={styles.card}>
@@ -246,18 +350,25 @@
 //             </View>
 //           </View>
 //           <View style={styles.infoContainer}>
-//             <Text style={styles.name}>{fullName}</Text>
+//             <View style={styles.nameRow}>
+//               <Text style={styles.name}>{fullName}</Text>
+//               {isPaid && (
+//                 <View style={styles.paidChip}>
+//                   <Text style={styles.paidChipText}>Paid</Text>
+//                 </View>
+//               )}
+//               {isDemoted && (
+//                 <View style={styles.demotedChip}>
+//                   <Text style={styles.demotedChipText}>Demoted</Text>
+//                 </View>
+//               )}
+//             </View>
 //             <Text style={styles.admissionNo}>Adm: {student.admission_number || "N/A"}</Text>
 //           </View>
 //           <View style={styles.chipContainer}>
 //             {student.class_id && (
 //               <View style={styles.classChip}>
 //                 <Text style={styles.chipText}>{student.class_id}</Text>
-//               </View>
-//             )}
-//             {isDemoted && (
-//               <View style={[styles.classChip, { backgroundColor: "#FEF3C7", borderColor: "#F59E0B" }]}>
-//                 <Text style={[styles.chipText, { color: "#92400E" }]}>Demoted</Text>
 //               </View>
 //             )}
 //           </View>
@@ -282,6 +393,12 @@
 //             <View style={styles.detailItem}>
 //               <Ionicons name="call-outline" size={14} color="#64748B" />
 //               <Text style={styles.detailText}>{student.phone_number}</Text>
+//             </View>
+//           )}
+//           {student.admission_type && (
+//             <View style={styles.detailItem}>
+//               <Ionicons name="document-text-outline" size={14} color="#64748B" />
+//               <Text style={styles.detailText}>{student.admission_type}</Text>
 //             </View>
 //           )}
 //         </View>
@@ -365,7 +482,7 @@
 //       </View>
 
 //       {showFilters && (
-//         <View style={styles.filterRow}>
+//         <ScrollView style={styles.filterRow} horizontal={false} showsVerticalScrollIndicator={false}>
 //           <View style={styles.filterItem}>
 //             <Text style={styles.filterLabel}>Class</Text>
 //             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
@@ -375,24 +492,20 @@
 //               >
 //                 <Text style={[styles.filterChipText, !classFilter && styles.filterChipTextActive]}>All</Text>
 //               </TouchableOpacity>
-//               {classes.map((cls) => (
+//               {uniqueClasses.map((cls) => (
 //                 <TouchableOpacity
-//                   key={cls.class_id}
-//                   style={[styles.filterChip, String(cls.class_name) === classFilter && styles.filterChipActive]}
-//                   onPress={() => setClassFilter(String(cls.class_name))}
+//                   key={cls}
+//                   style={[styles.filterChip, cls === classFilter && styles.filterChipActive]}
+//                   onPress={() => setClassFilter(cls)}
 //                 >
-//                   <Text
-//                     style={[
-//                       styles.filterChipText,
-//                       String(cls.class_name) === classFilter && styles.filterChipTextActive,
-//                     ]}
-//                   >
-//                     {cls.class_name}
+//                   <Text style={[styles.filterChipText, cls === classFilter && styles.filterChipTextActive]}>
+//                     {cls}
 //                   </Text>
 //                 </TouchableOpacity>
 //               ))}
 //             </ScrollView>
 //           </View>
+
 //           <View style={styles.filterItem}>
 //             <Text style={styles.filterLabel}>Section</Text>
 //             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
@@ -402,27 +515,93 @@
 //               >
 //                 <Text style={[styles.filterChipText, !sectionFilter && styles.filterChipTextActive]}>All</Text>
 //               </TouchableOpacity>
-//               {classes
-//                 .find((c) => String(c.class_name) === String(classFilter))
-//                 ?.sections?.map((sec) => (
-//                   <TouchableOpacity
-//                     key={sec.section_id}
-//                     style={[styles.filterChip, String(sec.name) === sectionFilter && styles.filterChipActive]}
-//                     onPress={() => setSectionFilter(String(sec.name))}
-//                   >
-//                     <Text
-//                       style={[
-//                         styles.filterChipText,
-//                         String(sec.name) === sectionFilter && styles.filterChipTextActive,
-//                       ]}
-//                     >
-//                       {sec.name}
-//                     </Text>
-//                   </TouchableOpacity>
-//                 ))}
+//               {uniqueSections.map((sec) => (
+//                 <TouchableOpacity
+//                   key={sec}
+//                   style={[styles.filterChip, sec === sectionFilter && styles.filterChipActive]}
+//                   onPress={() => setSectionFilter(sec)}
+//                 >
+//                   <Text style={[styles.filterChipText, sec === sectionFilter && styles.filterChipTextActive]}>
+//                     {sec}
+//                   </Text>
+//                 </TouchableOpacity>
+//               ))}
 //             </ScrollView>
 //           </View>
-//         </View>
+
+//           <View style={styles.filterItem}>
+//             <Text style={styles.filterLabel}>Admission Type</Text>
+//             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
+//               <TouchableOpacity
+//                 style={[styles.filterChip, !admissionTypeFilter && styles.filterChipActive]}
+//                 onPress={() => setAdmissionTypeFilter("")}
+//               >
+//                 <Text style={[styles.filterChipText, !admissionTypeFilter && styles.filterChipTextActive]}>All</Text>
+//               </TouchableOpacity>
+//               {["Fresh", "Regular", "Re-Admission"].map((type) => (
+//                 <TouchableOpacity
+//                   key={type}
+//                   style={[styles.filterChip, type === admissionTypeFilter && styles.filterChipActive]}
+//                   onPress={() => setAdmissionTypeFilter(type)}
+//                 >
+//                   <Text style={[styles.filterChipText, type === admissionTypeFilter && styles.filterChipTextActive]}>
+//                     {type}
+//                   </Text>
+//                 </TouchableOpacity>
+//               ))}
+//             </ScrollView>
+//           </View>
+
+//           <View style={styles.filterItem}>
+//             <Text style={styles.filterLabel}>Gender</Text>
+//             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
+//               <TouchableOpacity
+//                 style={[styles.filterChip, !genderFilter && styles.filterChipActive]}
+//                 onPress={() => setGenderFilter("")}
+//               >
+//                 <Text style={[styles.filterChipText, !genderFilter && styles.filterChipTextActive]}>All</Text>
+//               </TouchableOpacity>
+//               {["Male", "Female"].map((gender) => (
+//                 <TouchableOpacity
+//                   key={gender}
+//                   style={[styles.filterChip, gender === genderFilter && styles.filterChipActive]}
+//                   onPress={() => setGenderFilter(gender)}
+//                 >
+//                   <Text style={[styles.filterChipText, gender === genderFilter && styles.filterChipTextActive]}>
+//                     {gender}
+//                   </Text>
+//                 </TouchableOpacity>
+//               ))}
+//             </ScrollView>
+//           </View>
+
+//           <View style={styles.filterItem}>
+//             <Text style={styles.filterLabel}>Sort By</Text>
+//             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipScroll}>
+//               <TouchableOpacity
+//                 style={[styles.filterChip, !sortBy && styles.filterChipActive]}
+//                 onPress={() => setSortBy("")}
+//               >
+//                 <Text style={[styles.filterChipText, !sortBy && styles.filterChipTextActive]}>Default</Text>
+//               </TouchableOpacity>
+//               {[
+//                 { key: "reg_asc", label: "Adm. No ↑" },
+//                 { key: "reg_desc", label: "Adm. No ↓" },
+//                 { key: "admission_date", label: "Adm. Date" },
+//               ].map((item) => (
+//                 <TouchableOpacity
+//                   key={item.key}
+//                   style={[styles.filterChip, item.key === sortBy && styles.filterChipActive]}
+//                   onPress={() => setSortBy(item.key)}
+//                 >
+//                   <Text style={[styles.filterChipText, item.key === sortBy && styles.filterChipTextActive]}>
+//                     {item.label}
+//                   </Text>
+//                 </TouchableOpacity>
+//               ))}
+//             </ScrollView>
+//           </View>
+//         </ScrollView>
 //       )}
 
 //       {/* List */}
@@ -662,6 +841,7 @@
 //     paddingBottom: 12,
 //     borderBottomWidth: 1,
 //     borderBottomColor: "#E2E8F0",
+//     maxHeight: 280,
 //   },
 //   filterItem: {
 //     marginBottom: 8,
@@ -729,10 +909,40 @@
 //   infoContainer: {
 //     flex: 1,
 //   },
+//   nameRow: {
+//     flexDirection: "row",
+//     alignItems: "center",
+//     flexWrap: "wrap",
+//     gap: 4,
+//   },
 //   name: {
 //     fontSize: 16,
 //     fontWeight: "700",
 //     color: "#0C1A22",
+//   },
+//   paidChip: {
+//     backgroundColor: "rgba(26,74,58,0.12)",
+//     paddingHorizontal: 6,
+//     paddingVertical: 2,
+//     borderRadius: 8,
+//   },
+//   paidChipText: {
+//     fontSize: 9,
+//     fontWeight: "700",
+//     color: "#1A4A3A",
+//   },
+//   demotedChip: {
+//     backgroundColor: "rgba(245,216,0,0.20)",
+//     paddingHorizontal: 6,
+//     paddingVertical: 2,
+//     borderRadius: 8,
+//     borderWidth: 1,
+//     borderColor: "rgba(201,168,0,0.40)",
+//   },
+//   demotedChipText: {
+//     fontSize: 9,
+//     fontWeight: "700",
+//     color: "#7A6400",
 //   },
 //   admissionNo: {
 //     fontSize: 12,
@@ -914,14 +1124,14 @@
 //   },
 // });
 
-// ====================== dynamic student list screen =======
 
 
+// ============ ui fixed code excel point =============
 
 
 
 // screens/student/StudentListScreen.js
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useContext } from "react";
 import {
   View,
   Text,
@@ -940,6 +1150,7 @@ import {
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthContext } from "../../context/AuthContext";
 import { API_URL } from "@env";
 
 const { width } = Dimensions.get("window");
@@ -969,6 +1180,19 @@ const fmtINR = (amount) => {
 export default function StudentListScreen({ navigation, route }) {
   // Get schoolId from route params
   const schoolId = route?.params?.schoolId || route?.params?.params?.schoolId || 1;
+  const { userData } = useContext(AuthContext);
+
+  // ─── Permission logic (mirroring React version) ──────────
+  const isTeacher = userData?.role === "TEACHER";
+  const permissions = userData?.permissions || {};
+
+  // For non‑teachers: allow edit by default (admins, office admins, clerks)
+  // For teachers: only if permissions.can_edit is true
+  const canEdit = isTeacher ? !!permissions.can_edit : true;
+  // Delete is only allowed if permissions.can_delete is true (non‑teachers only)
+  const canDelete = isTeacher ? false : !!permissions.can_delete;
+  // Demote/Promote: only non‑teachers
+  const canDemotePromote = !isTeacher;
 
   // ─── State ──────────────────────────────────────────────
   const [students, setStudents] = useState([]);
@@ -1175,10 +1399,19 @@ export default function StudentListScreen({ navigation, route }) {
   };
 
   const handleEdit = (id) => {
+    // Only allow if canEdit
+    if (!canEdit) {
+      Alert.alert("Permission", "You do not have permission to edit.");
+      return;
+    }
     navigation.navigate("EditStudent", { studentId: id });
   };
 
   const handleDelete = (student) => {
+    if (!canDelete) {
+      Alert.alert("Permission", "You do not have permission to delete.");
+      return;
+    }
     setStudentToDelete(student);
     setDeleteModalVisible(true);
   };
@@ -1201,6 +1434,10 @@ export default function StudentListScreen({ navigation, route }) {
   };
 
   const handleDemote = (student) => {
+    if (!canDemotePromote) {
+      Alert.alert("Permission", "You do not have permission to demote.");
+      return;
+    }
     if (!student.last_class) {
       Alert.alert("Info", "No previous class to demote to.");
       return;
@@ -1227,6 +1464,10 @@ export default function StudentListScreen({ navigation, route }) {
   };
 
   const handlePromote = (student) => {
+    if (!canDemotePromote) {
+      Alert.alert("Permission", "You do not have permission to promote.");
+      return;
+    }
     if (!student.demoted_from_class) {
       Alert.alert("Info", "Student is not currently demoted.");
       return;
@@ -1323,30 +1564,43 @@ export default function StudentListScreen({ navigation, route }) {
         </View>
 
         <View style={styles.actionRow}>
+          {/* View – always visible */}
           <TouchableOpacity style={styles.actionButton} onPress={() => handleView(student.student_id)}>
             <Ionicons name="eye-outline" size={18} color="#3A95AF" />
             <Text style={[styles.actionText, { color: "#3A95AF" }]}>View</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.actionButton} onPress={() => handleEdit(student.student_id)}>
-            <Ionicons name="create-outline" size={18} color="#1A4A3A" />
-            <Text style={[styles.actionText, { color: "#1A4A3A" }]}>Edit</Text>
-          </TouchableOpacity>
-          {isDemoted && (
+
+          {/* Edit – only if canEdit */}
+          {canEdit && (
+            <TouchableOpacity style={styles.actionButton} onPress={() => handleEdit(student.student_id)}>
+              <Ionicons name="create-outline" size={18} color="#1A4A3A" />
+              <Text style={[styles.actionText, { color: "#1A4A3A" }]}>Edit</Text>
+            </TouchableOpacity>
+          )}
+
+          {/* Promote – only if canDemotePromote and student is demoted */}
+          {canDemotePromote && isDemoted && (
             <TouchableOpacity style={styles.actionButton} onPress={() => handlePromote(student)}>
               <Ionicons name="arrow-up-outline" size={18} color="#1A4A3A" />
               <Text style={[styles.actionText, { color: "#1A4A3A" }]}>Promote</Text>
             </TouchableOpacity>
           )}
-          {student.last_class && !isDemoted && (
+
+          {/* Demote – only if canDemotePromote and student has a last_class and is not demoted */}
+          {canDemotePromote && student.last_class && !isDemoted && (
             <TouchableOpacity style={styles.actionButton} onPress={() => handleDemote(student)}>
               <Ionicons name="arrow-down-outline" size={18} color="#7A6400" />
               <Text style={[styles.actionText, { color: "#7A6400" }]}>Demote</Text>
             </TouchableOpacity>
           )}
-          <TouchableOpacity style={styles.actionButton} onPress={() => handleDelete(student)}>
-            <Ionicons name="trash-outline" size={18} color="#C0381A" />
-            <Text style={[styles.actionText, { color: "#C0381A" }]}>Delete</Text>
-          </TouchableOpacity>
+
+          {/* Delete – only if canDelete */}
+          {canDelete && (
+            <TouchableOpacity style={styles.actionButton} onPress={() => handleDelete(student)}>
+              <Ionicons name="trash-outline" size={18} color="#C0381A" />
+              <Text style={[styles.actionText, { color: "#C0381A" }]}>Delete</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -1378,9 +1632,12 @@ export default function StudentListScreen({ navigation, route }) {
             <Text style={styles.headerSub}>{filteredStudents.length} records found</Text>
           </View>
         </View>
-        <TouchableOpacity style={styles.addButton} onPress={() => navigation.navigate("AddStudent")}>
-          <Ionicons name="add" size={22} color="#fff" />
-        </TouchableOpacity>
+        {/* Add Student: only if not a teacher (or if teacher has permission, but we keep it simple) */}
+        {!isTeacher && (
+          <TouchableOpacity style={styles.addButton} onPress={() => navigation.navigate("AddStudent")}>
+            <Ionicons name="add" size={22} color="#fff" />
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Search and Filters */}
@@ -1924,6 +2181,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: "#F1F5F9",
     paddingTop: 10,
+    flexWrap: "wrap",
   },
   actionButton: {
     flexDirection: "row",
@@ -2042,3 +2300,6 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 });
+
+
+

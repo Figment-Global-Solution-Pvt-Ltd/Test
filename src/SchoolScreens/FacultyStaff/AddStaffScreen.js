@@ -1,594 +1,9 @@
-// // screens/FacultyStaff/AddStaffScreen.js
 
-// import React, { useState, useEffect } from "react";
-// import {
-//   View,
-//   Text,
-//   StyleSheet,
-//   ScrollView,
-//   TouchableOpacity,
-//   TextInput,
-//   Modal,
-//   Alert,
-//   ActivityIndicator,
-//   Dimensions,
-// } from "react-native";
-// import { Ionicons } from "@expo/vector-icons";
-// import DateTimePicker from "@react-native-community/datetimepicker";
-// import { SafeAreaView } from "react-native-safe-area-context";
-// import {API_URL} from "@env"
-
-
-// const { width } = Dimensions.get("window");
-// const API_BASE = "http://10.254.24.169:5001"; // change to your IP
-
-// // ─── Helper Components ────────────────────────────────────
-// const Field = ({ label, value, onChange, placeholder, keyboardType, required, secureTextEntry }) => (
-//   <View style={styles.fieldContainer}>
-//     <Text style={styles.fieldLabel}>
-//       {label} {required && <Text style={styles.requiredStar}>*</Text>}
-//     </Text>
-//     <TextInput
-//       style={styles.input}
-//       value={value}
-//       onChangeText={onChange}
-//       placeholder={placeholder}
-//       placeholderTextColor="#94A3B8"
-//       keyboardType={keyboardType}
-//       secureTextEntry={secureTextEntry}
-//     />
-//   </View>
-// );
-
-// const DropdownField = ({ label, value, options, onSelect, placeholder, required, multiSelect }) => {
-//   const [modalVisible, setModalVisible] = useState(false);
-//   const [selectedValues, setSelectedValues] = useState(value || []);
-
-//   const handleSelect = (val) => {
-//     if (multiSelect) {
-//       const updated = selectedValues.includes(val)
-//         ? selectedValues.filter((v) => v !== val)
-//         : [...selectedValues, val];
-//       setSelectedValues(updated);
-//       onSelect(updated);
-//     } else {
-//       onSelect(val);
-//       setModalVisible(false);
-//     }
-//   };
-
-//   const displayValue = multiSelect
-//     ? selectedValues.length
-//       ? selectedValues.map((v) => options.find((o) => o.value === v)?.label || v).join(", ")
-//       : placeholder
-//     : options.find((o) => o.value === value)?.label || placeholder;
-
-//   return (
-//     <View style={styles.fieldContainer}>
-//       <Text style={styles.fieldLabel}>
-//         {label} {required && <Text style={styles.requiredStar}>*</Text>}
-//       </Text>
-//       <TouchableOpacity style={styles.dropdown} onPress={() => setModalVisible(true)}>
-//         <Text style={value || (multiSelect && selectedValues.length) ? styles.dropdownText : styles.dropdownPlaceholder}>
-//           {displayValue}
-//         </Text>
-//         <Ionicons name="chevron-down" size={20} color="#94A3B8" />
-//       </TouchableOpacity>
-//       <Modal visible={modalVisible} transparent animationType="fade">
-//         <View style={styles.modalOverlay}>
-//           <View style={styles.modalContent}>
-//             <Text style={styles.modalTitle}>{label}</Text>
-//             {multiSelect ? (
-//               <View>
-//                 {options.map((opt) => (
-//                   <TouchableOpacity
-//                     key={opt.value}
-//                     style={styles.modalItem}
-//                     onPress={() => handleSelect(opt.value)}
-//                   >
-//                     <View style={styles.checkboxRow}>
-//                       <View style={[styles.checkbox, selectedValues.includes(opt.value) && styles.checkboxChecked]}>
-//                         {selectedValues.includes(opt.value) && <Ionicons name="checkmark" size={14} color="#fff" />}
-//                       </View>
-//                       <Text style={styles.modalItemText}>{opt.label}</Text>
-//                     </View>
-//                   </TouchableOpacity>
-//                 ))}
-//                 <TouchableOpacity style={styles.modalCancel} onPress={() => setModalVisible(false)}>
-//                   <Text style={styles.modalCancelText}>Done</Text>
-//                 </TouchableOpacity>
-//               </View>
-//             ) : (
-//               <View>
-//                 {options.map((opt) => (
-//                   <TouchableOpacity
-//                     key={opt.value}
-//                     style={styles.modalItem}
-//                     onPress={() => handleSelect(opt.value)}
-//                   >
-//                     <Text style={styles.modalItemText}>{opt.label}</Text>
-//                     {opt.value === value && <Ionicons name="checkmark" size={20} color="#0C1A22" />}
-//                   </TouchableOpacity>
-//                 ))}
-//                 <TouchableOpacity style={styles.modalCancel} onPress={() => setModalVisible(false)}>
-//                   <Text style={styles.modalCancelText}>Cancel</Text>
-//                 </TouchableOpacity>
-//               </View>
-//             )}
-//           </View>
-//         </View>
-//       </Modal>
-//     </View>
-//   );
-// };
-
-// const DateField = ({ label, value, onChange, required }) => {
-//   const [showPicker, setShowPicker] = useState(false);
-//   const [tempDate, setTempDate] = useState(value ? new Date(value) : new Date());
-
-//   return (
-//     <View style={styles.fieldContainer}>
-//       <Text style={styles.fieldLabel}>
-//         {label} {required && <Text style={styles.requiredStar}>*</Text>}
-//       </Text>
-//       <TouchableOpacity style={styles.dropdown} onPress={() => setShowPicker(true)}>
-//         <Text style={value ? styles.dropdownText : styles.dropdownPlaceholder}>
-//           {value || "dd/mm/yyyy"}
-//         </Text>
-//         <Ionicons name="calendar" size={20} color="#94A3B8" />
-//       </TouchableOpacity>
-//       {showPicker && (
-//         <DateTimePicker
-//           value={tempDate}
-//           mode="date"
-//           display="default"
-//           onChange={(event, selectedDate) => {
-//             setShowPicker(false);
-//             if (selectedDate) {
-//               const dateStr = selectedDate.toISOString().split("T")[0];
-//               onChange(dateStr);
-//             }
-//           }}
-//         />
-//       )}
-//     </View>
-//   );
-// };
-
-// // ─── Main Component ──────────────────────────────────────
-// export default function AddStaffScreen({ navigation }) {
-//   // ─── State ──────────────────────────────────────────────
-//   const [form, setForm] = useState({
-//     role: "",
-//     assignedSchools: [],
-//     full_name: "",
-//     email: "",
-//     phone_number: "",
-//     aadhar_card: "",
-//     pan_number: "",
-//     designation: "",
-//     marital_status: "",
-//     appointment_date: "",
-//     current_address: "",
-//     permanent_address: "",
-//     alternate_number: "",
-//     emergency_contacts: "",
-//     gender: "",
-//   });
-//   const [loading, setLoading] = useState(false);
-//   const [schools, setSchools] = useState([]);
-
-//   // ─── Fetch schools for the dropdown ─────────────────────
-//   useEffect(() => {
-//     const fetchSchools = async () => {
-//       try {
-//         const response = await fetch(`${API_URL}/schools`);
-//         const data = await response.json();
-//         setSchools(Array.isArray(data) ? data : []);
-//       } catch (error) {
-//         console.error("Failed to fetch schools:", error);
-//       }
-//     };
-//     fetchSchools();
-//   }, []);
-
-//   // ─── Options ─────────────────────────────────────────────
-//   const roleOptions = [
-//     { value: "ADMIN", label: "Admin" },
-//     { value: "OFFICE_ADMIN", label: "Office Admin" },
-//     { value: "CLERK", label: "Clerk" },
-//     { value: "TEACHER", label: "Assistant Teacher" },
-//     { value: "LIBRARIAN", label: "Librarian" },
-//     { value: "LAB_ASSISTANT", label: "Lab Assistant" },
-//     { value: "GUARD", label: "Guard" },
-//   ];
-
-//   const maritalStatusOptions = [
-//     { value: "Single", label: "Single" },
-//     { value: "Married", label: "Married" },
-//     { value: "Divorced", label: "Divorced" },
-//     { value: "Widowed", label: "Widowed" },
-//   ];
-
-//   const genderOptions = [
-//     { value: "Male", label: "Male" },
-//     { value: "Female", label: "Female" },
-//     { value: "Other", label: "Other" },
-//   ];
-
-//   const schoolOptions = schools.map((s) => ({
-//     value: s.school_id,
-//     label: s.name,
-//   }));
-
-//   // ─── Submit ──────────────────────────────────────────────
-//   const handleSubmit = async () => {
-//     if (!form.full_name.trim() || !form.email.trim()) {
-//       Alert.alert("Validation", "Full Name and Email are required.");
-//       return;
-//     }
-//     setLoading(true);
-//     try {
-//       const payload = {
-//         username: form.email.split("@")[0] || form.full_name.split(" ")[0],
-//         full_name: form.full_name,
-//         email: form.email,
-//         role: form.role || "CLERK",
-//         phone_number: form.phone_number || null,
-//         aadhar_card: form.aadhar_card || null,
-//         pan_number: form.pan_number || null,
-//         designation: form.designation || null,
-//         marital_status: form.marital_status || null,
-//         appointment_date: form.appointment_date || null,
-//         current_address: form.current_address || null,
-//         permanent_address: form.permanent_address || null,
-//         alternate_number: form.alternate_number || null,
-//         emergency_contacts: form.emergency_contacts || null,
-//         gender: form.gender || null,
-//         assigned_school_ids: form.assignedSchools.length ? form.assignedSchools : null,
-//       };
-//       const response = await fetch(`${API_URL}/staff/create-request`, {
-//         method: "POST",
-//         headers: { "Content-Type": "application/json" },
-//         body: JSON.stringify(payload),
-//       });
-//       if (!response.ok) throw new Error("Failed to create staff");
-//       Alert.alert("Success", "OTP request sent. Please check email.");
-//       navigation.goBack();
-//     } catch (error) {
-//       Alert.alert("Error", "Failed to create staff.");
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   // ─── Render ──────────────────────────────────────────────
-//   return (
-//     <SafeAreaView style={styles.container}>
-//       <View style={styles.header}>
-//         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-//           <Ionicons name="arrow-back" size={26} color="#111827" />
-//         </TouchableOpacity>
-//         <Text style={styles.headerTitle}>Step 1: Create Staff Member</Text>
-//       </View>
-
-//       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-//         <View style={styles.card}>
-//           {/* Role */}
-//           <DropdownField
-//             label="Role"
-//             value={form.role}
-//             options={roleOptions}
-//             onSelect={(v) => setForm({ ...form, role: v })}
-//             placeholder="Select role"
-//           />
-
-//           {/* Assigned Schools (multi-select) */}
-//           <DropdownField
-//             label="Assigned Schools"
-//             value={form.assignedSchools}
-//             options={schoolOptions}
-//             onSelect={(v) => setForm({ ...form, assignedSchools: v })}
-//             placeholder="Select schools"
-//             multiSelect
-//           />
-
-//           {/* Full Name */}
-//           <Field
-//             label="Full Name"
-//             value={form.full_name}
-//             onChange={(v) => setForm({ ...form, full_name: v })}
-//             placeholder="Enter full name"
-//             required
-//           />
-
-//           {/* Email */}
-//           <Field
-//             label="Email Address"
-//             value={form.email}
-//             onChange={(v) => setForm({ ...form, email: v })}
-//             placeholder="Enter email"
-//             keyboardType="email-address"
-//             required
-//           />
-
-//           {/* Phone Number */}
-//           <Field
-//             label="Phone Number"
-//             value={form.phone_number}
-//             onChange={(v) => setForm({ ...form, phone_number: v })}
-//             placeholder="Enter phone number"
-//             keyboardType="phone-pad"
-//           />
-
-//           {/* Aadhar Card Number */}
-//           <Field
-//             label="Aadhar Card Number"
-//             value={form.aadhar_card}
-//             onChange={(v) => setForm({ ...form, aadhar_card: v })}
-//             placeholder="Enter Aadhar card number"
-//           />
-
-//           {/* PAN Number */}
-//           <Field
-//             label="PAN Number"
-//             value={form.pan_number}
-//             onChange={(v) => setForm({ ...form, pan_number: v })}
-//             placeholder="Enter PAN number"
-//           />
-
-//           {/* Designation */}
-//           <Field
-//             label="Designation"
-//             value={form.designation}
-//             onChange={(v) => setForm({ ...form, designation: v })}
-//             placeholder="Enter designation"
-//           />
-
-//           {/* Marital Status */}
-//           <DropdownField
-//             label="Marital Status"
-//             value={form.marital_status}
-//             options={maritalStatusOptions}
-//             onSelect={(v) => setForm({ ...form, marital_status: v })}
-//             placeholder="Select marital status"
-//           />
-
-//           {/* Appointment Date */}
-//           <DateField
-//             label="Appointment Date"
-//             value={form.appointment_date}
-//             onChange={(v) => setForm({ ...form, appointment_date: v })}
-//           />
-
-//           {/* Current Address */}
-//           <Field
-//             label="Current Address"
-//             value={form.current_address}
-//             onChange={(v) => setForm({ ...form, current_address: v })}
-//             placeholder="Enter current address"
-//           />
-
-//           {/* Permanent Address */}
-//           <Field
-//             label="Permanent Address"
-//             value={form.permanent_address}
-//             onChange={(v) => setForm({ ...form, permanent_address: v })}
-//             placeholder="Enter permanent address"
-//           />
-
-//           {/* Alternate Number */}
-//           <Field
-//             label="Alternate Number"
-//             value={form.alternate_number}
-//             onChange={(v) => setForm({ ...form, alternate_number: v })}
-//             placeholder="Enter alternate number"
-//             keyboardType="phone-pad"
-//           />
-
-//           {/* Emergency Contacts */}
-//           <Field
-//             label="Emergency Contacts"
-//             value={form.emergency_contacts}
-//             onChange={(v) => setForm({ ...form, emergency_contacts: v })}
-//             placeholder="Enter emergency contacts"
-//           />
-
-//           {/* Gender */}
-//           <DropdownField
-//             label="Gender"
-//             value={form.gender}
-//             options={genderOptions}
-//             onSelect={(v) => setForm({ ...form, gender: v })}
-//             placeholder="Select gender"
-//           />
-
-//           {/* Buttons */}
-//           <View style={styles.buttonRow}>
-//             <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={() => navigation.goBack()}>
-//               <Text style={styles.cancelButtonText}>Cancel</Text>
-//             </TouchableOpacity>
-//             <TouchableOpacity style={[styles.button, styles.saveButton]} onPress={handleSubmit} disabled={loading}>
-//               {loading ? <ActivityIndicator size="small" color="#fff" /> : <Text style={styles.saveButtonText}>Send OTP Request</Text>}
-//             </TouchableOpacity>
-//           </View>
-//         </View>
-//       </ScrollView>
-//     </SafeAreaView>
-//   );
-// }
-
-// // ─── Styles ──────────────────────────────────────────────
-// const styles = StyleSheet.create({
-//   container: {
-//     flex: 1,
-//     backgroundColor: "#f4f7fb",
-//   },
-//   header: {
-//     flexDirection: "row",
-//     alignItems: "center",
-//     backgroundColor: "#fff",
-//     paddingHorizontal: 16,
-//     paddingVertical: 14,
-//     borderBottomWidth: 1,
-//     borderBottomColor: "#E2E8F0",
-//   },
-//   backButton: {
-//     marginRight: 12,
-//   },
-//   headerTitle: {
-//     fontSize: 20,
-//     fontWeight: "700",
-//     color: "#0C1A22",
-//   },
-//   scrollContent: {
-//     padding: 16,
-//     paddingBottom: 40,
-//   },
-//   card: {
-//     backgroundColor: "#fff",
-//     borderRadius: 12,
-//     padding: 16,
-//     borderWidth: 1,
-//     borderColor: "#E2E8F0",
-//   },
-//   fieldContainer: {
-//     marginBottom: 16,
-//   },
-//   fieldLabel: {
-//     fontSize: 14,
-//     fontWeight: "600",
-//     color: "#1e293b",
-//     marginBottom: 4,
-//   },
-//   requiredStar: {
-//     color: "#EF4444",
-//   },
-//   input: {
-//     borderWidth: 1,
-//     borderColor: "#CBD5E1",
-//     borderRadius: 8,
-//     paddingHorizontal: 12,
-//     paddingVertical: 10,
-//     fontSize: 14,
-//     backgroundColor: "#fff",
-//     color: "#0C1A22",
-//   },
-//   dropdown: {
-//     flexDirection: "row",
-//     justifyContent: "space-between",
-//     alignItems: "center",
-//     borderWidth: 1,
-//     borderColor: "#CBD5E1",
-//     borderRadius: 8,
-//     paddingHorizontal: 12,
-//     paddingVertical: 10,
-//     backgroundColor: "#fff",
-//   },
-//   dropdownText: {
-//     fontSize: 14,
-//     color: "#0C1A22",
-//   },
-//   dropdownPlaceholder: {
-//     fontSize: 14,
-//     color: "#94A3B8",
-//   },
-//   modalOverlay: {
-//     flex: 1,
-//     backgroundColor: "rgba(0,0,0,0.5)",
-//     justifyContent: "center",
-//     alignItems: "center",
-//     padding: 20,
-//   },
-//   modalContent: {
-//     backgroundColor: "#fff",
-//     borderRadius: 16,
-//     padding: 20,
-//     width: width - 40,
-//     maxHeight: "60%",
-//   },
-//   modalTitle: {
-//     fontSize: 18,
-//     fontWeight: "700",
-//     color: "#0C1A22",
-//     marginBottom: 12,
-//     textAlign: "center",
-//   },
-//   modalItem: {
-//     paddingVertical: 12,
-//     borderBottomWidth: 1,
-//     borderBottomColor: "#F1F5F9",
-//     flexDirection: "row",
-//     justifyContent: "space-between",
-//     alignItems: "center",
-//   },
-//   modalItemText: {
-//     fontSize: 16,
-//     color: "#0C1A22",
-//   },
-//   modalCancel: {
-//     paddingVertical: 12,
-//     marginTop: 8,
-//   },
-//   modalCancelText: {
-//     fontSize: 16,
-//     color: "#EF4444",
-//     textAlign: "center",
-//     fontWeight: "600",
-//   },
-//   checkboxRow: {
-//     flexDirection: "row",
-//     alignItems: "center",
-//   },
-//   checkbox: {
-//     width: 22,
-//     height: 22,
-//     borderRadius: 4,
-//     borderWidth: 2,
-//     borderColor: "#CBD5E1",
-//     justifyContent: "center",
-//     alignItems: "center",
-//     marginRight: 10,
-//   },
-//   checkboxChecked: {
-//     backgroundColor: "#0C1A22",
-//     borderColor: "#0C1A22",
-//   },
-//   buttonRow: {
-//     flexDirection: "row",
-//     justifyContent: "flex-end",
-//     gap: 12,
-//     marginTop: 8,
-//   },
-//   button: {
-//     paddingHorizontal: 20,
-//     paddingVertical: 10,
-//     borderRadius: 8,
-//     minWidth: 100,
-//     alignItems: "center",
-//   },
-//   cancelButton: {
-//     backgroundColor: "#F1F5F9",
-//   },
-//   cancelButtonText: {
-//     color: "#475569",
-//     fontWeight: "600",
-//   },
-//   saveButton: {
-//     backgroundColor: "#0C1A22",
-//   },
-//   saveButtonText: {
-//     color: "#fff",
-//     fontWeight: "600",
-//   },
-// });
-
-
-// ====================
+// ========== fixed code ============
 
 
 // screens/FacultyStaff/AddStaffScreen.js
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import {
   View,
   Text,
@@ -600,38 +15,121 @@ import {
   Alert,
   ActivityIndicator,
   Dimensions,
-  KeyboardAvoidingView,
-  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { AuthContext } from "../../context/AuthContext";
 import { API_URL } from "@env";
 
 const { width } = Dimensions.get("window");
 
+// ─── Role helpers ──────────────────────────────────────────
+const getAssignableStaffRoles = (userRole) => {
+  // Allowed roles (excluding Head Minister)
+  const allRoles = [
+    "ADMIN",
+    "HEAD_MASTER",
+    "VICE_PRINCIPAL",
+    "SUPERVISOR",
+    "OFFICE_ADMIN",
+    "CLERK",
+    "ACCOUNTANT",
+    "TEACHER",
+    "LIBRARIAN",
+    "LAB_ASSISTANT",
+    "GUARD",
+    "PEON",
+  ];
+  if (userRole === "ADMIN") return allRoles;
+  // For other roles, return a subset (simplified)
+  const roleMap = {
+    HEAD_MASTER: ["TEACHER", "CLERK", "LIBRARIAN", "ACCOUNTANT", "LAB_ASSISTANT", "GUARD", "PEON", "OFFICE_ADMIN"],
+    VICE_PRINCIPAL: ["TEACHER", "CLERK", "LIBRARIAN", "ACCOUNTANT", "LAB_ASSISTANT", "GUARD", "PEON"],
+    SUPERVISOR: ["TEACHER", "CLERK", "LIBRARIAN", "ACCOUNTANT", "LAB_ASSISTANT", "GUARD", "PEON"],
+    OFFICE_ADMIN: ["CLERK", "LIBRARIAN", "ACCOUNTANT", "LAB_ASSISTANT", "GUARD", "PEON"],
+  };
+  return roleMap[userRole] || allRoles;
+};
+
+const getDefaultAssignableRole = (userRole) => {
+  const roles = getAssignableStaffRoles(userRole);
+  return roles.includes("CLERK") ? "CLERK" : roles[0] || "CLERK";
+};
+
+const getStaffRoleLabel = (role) => {
+  const map = {
+    ADMIN: "Admin",
+    HEAD_MASTER: "Head Master",
+    VICE_PRINCIPAL: "Vice Principal",
+    SUPERVISOR: "Supervisor",
+    OFFICE_ADMIN: "Office Admin",
+    CLERK: "Clerk",
+    ACCOUNTANT: "Accountant",
+    TEACHER: "Assistant Teacher",
+    LIBRARIAN: "Librarian",
+    LAB_ASSISTANT: "Lab Assistant",
+    GUARD: "Guard",
+    PEON: "Peon",
+  };
+  return map[role] || role;
+};
+
 // ─── Helper Components ────────────────────────────────────
+const Field = ({
+  label,
+  value,
+  onChange,
+  placeholder,
+  keyboardType,
+  required,
+  secureTextEntry,
+  multiline,
+  numberOfLines,
+  maxLength,
+  numericOnly = false,
+}) => {
+  const handleChange = (text) => {
+    let newText = text;
+    if (numericOnly) {
+      newText = text.replace(/\D/g, "");
+    }
+    if (maxLength && newText.length > maxLength) {
+      newText = newText.slice(0, maxLength);
+    }
+    onChange(newText);
+  };
 
-const Field = ({ label, value, onChange, placeholder, keyboardType, required, secureTextEntry, multiline, numberOfLines }) => (
-  <View style={styles.fieldContainer}>
-    <Text style={styles.fieldLabel}>
-      {label} {required && <Text style={styles.requiredStar}>*</Text>}
-    </Text>
-    <TextInput
-      style={[styles.input, multiline && styles.textArea]}
-      value={value || ""}
-      onChangeText={onChange}
-      placeholder={placeholder}
-      placeholderTextColor="#94A3B8"
-      keyboardType={keyboardType}
-      secureTextEntry={secureTextEntry}
-      multiline={multiline}
-      numberOfLines={numberOfLines}
-    />
-  </View>
-);
+  return (
+    <View style={styles.fieldContainer}>
+      <Text style={styles.fieldLabel}>
+        {label} {required && <Text style={styles.requiredStar}>*</Text>}
+      </Text>
+      <TextInput
+        style={[styles.input, multiline && styles.textArea]}
+        value={value || ""}
+        onChangeText={handleChange}
+        placeholder={placeholder}
+        placeholderTextColor="#94A3B8"
+        keyboardType={keyboardType}
+        secureTextEntry={secureTextEntry}
+        multiline={multiline}
+        numberOfLines={numberOfLines}
+        maxLength={maxLength}
+      />
+    </View>
+  );
+};
 
-const DropdownField = ({ label, value, options, onSelect, placeholder, required, multiSelect }) => {
+const DropdownField = ({
+  label,
+  value,
+  options,
+  onSelect,
+  placeholder,
+  required,
+  multiSelect = false,
+}) => {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedValues, setSelectedValues] = useState(value || []);
 
@@ -660,7 +158,14 @@ const DropdownField = ({ label, value, options, onSelect, placeholder, required,
         {label} {required && <Text style={styles.requiredStar}>*</Text>}
       </Text>
       <TouchableOpacity style={styles.dropdown} onPress={() => setModalVisible(true)}>
-        <Text style={value || (multiSelect && selectedValues.length) ? styles.dropdownText : styles.dropdownPlaceholder}>
+        <Text
+          style={
+            value || (multiSelect && selectedValues.length)
+              ? styles.dropdownText
+              : styles.dropdownPlaceholder
+          }
+          numberOfLines={1}
+        >
           {displayValue}
         </Text>
         <Ionicons name="chevron-down" size={20} color="#94A3B8" />
@@ -678,19 +183,29 @@ const DropdownField = ({ label, value, options, onSelect, placeholder, required,
                     onPress={() => handleSelect(opt.value)}
                   >
                     <View style={styles.checkboxRow}>
-                      <View style={[styles.checkbox, selectedValues.includes(opt.value) && styles.checkboxChecked]}>
-                        {selectedValues.includes(opt.value) && <Ionicons name="checkmark" size={14} color="#fff" />}
+                      <View
+                        style={[
+                          styles.checkbox,
+                          selectedValues.includes(opt.value) && styles.checkboxChecked,
+                        ]}
+                      >
+                        {selectedValues.includes(opt.value) && (
+                          <Ionicons name="checkmark" size={14} color="#fff" />
+                        )}
                       </View>
                       <Text style={styles.modalItemText}>{opt.label}</Text>
                     </View>
                   </TouchableOpacity>
                 ))}
-                <TouchableOpacity style={styles.modalCancel} onPress={() => setModalVisible(false)}>
+                <TouchableOpacity
+                  style={styles.modalCancel}
+                  onPress={() => setModalVisible(false)}
+                >
                   <Text style={styles.modalCancelText}>Done</Text>
                 </TouchableOpacity>
               </View>
             ) : (
-              <View>
+              <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator>
                 {options.map((opt) => (
                   <TouchableOpacity
                     key={opt.value}
@@ -698,13 +213,20 @@ const DropdownField = ({ label, value, options, onSelect, placeholder, required,
                     onPress={() => handleSelect(opt.value)}
                   >
                     <Text style={styles.modalItemText}>{opt.label}</Text>
-                    {opt.value === value && <Ionicons name="checkmark" size={20} color="#0C1A22" />}
+                    {opt.value === value && (
+                      <Ionicons name="checkmark" size={20} color="#0C1A22" />
+                    )}
                   </TouchableOpacity>
                 ))}
-                <TouchableOpacity style={styles.modalCancel} onPress={() => setModalVisible(false)}>
-                  <Text style={styles.modalCancelText}>Cancel</Text>
-                </TouchableOpacity>
-              </View>
+              </ScrollView>
+            )}
+            {!multiSelect && (
+              <TouchableOpacity
+                style={styles.modalCancel}
+                onPress={() => setModalVisible(false)}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
             )}
           </View>
         </View>
@@ -748,11 +270,17 @@ const DateField = ({ label, value, onChange, required }) => {
 
 // ─── Main Component ──────────────────────────────────────
 export default function AddStaffScreen({ navigation }) {
-  // ─── State ──────────────────────────────────────────────
-  const [step, setStep] = useState(1); // 1: Form, 2: OTP, 3: Password, 4: Success
+  const { userData } = useContext(AuthContext);
+  const currentRole = userData?.role || "ADMIN";
+
+  const allowedRoles = getAssignableStaffRoles(currentRole);
+  const defaultRole = getDefaultAssignableRole(currentRole);
+
+  const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [otp, setOtp] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [otpEmail, setOtpEmail] = useState("");
   const [success, setSuccess] = useState("");
   const [error, setError] = useState("");
@@ -764,7 +292,7 @@ export default function AddStaffScreen({ navigation }) {
   const [selectedLabId, setSelectedLabId] = useState("");
 
   const [form, setForm] = useState({
-    role: "",
+    role: defaultRole,
     full_name: "",
     email: "",
     phone_number: "",
@@ -802,7 +330,6 @@ export default function AddStaffScreen({ navigation }) {
     fetchData();
   }, []);
 
-  // ─── Fetch labs when role is LAB_ASSISTANT ──────────────
   useEffect(() => {
     if (form.role === "LAB_ASSISTANT") {
       const fetchLabs = async () => {
@@ -819,18 +346,10 @@ export default function AddStaffScreen({ navigation }) {
   }, [form.role]);
 
   // ─── Options ─────────────────────────────────────────────
-  const roleOptions = [
-    { value: "CLERK", label: "Clerk" },
-    { value: "ACCOUNTANT", label: "Accountant" },
-    { value: "OFFICE_ADMIN", label: "Office Admin" },
-    { value: "HEAD_MASTER", label: "Head Master" },
-    { value: "TEACHER", label: "Assistant Teacher" },
-    { value: "LIBRARIAN", label: "Librarian" },
-    { value: "LAB_ASSISTANT", label: "Lab Assistant" },
-    { value: "GUARD", label: "Guard" },
-    { value: "VICE_PRINCIPAL", label: "Vice Principal" },
-    { value: "SUPERVISOR", label: "Supervisor" },
-  ];
+  const roleOptions = allowedRoles.map((r) => ({
+    value: r,
+    label: getStaffRoleLabel(r),
+  }));
 
   const maritalStatusOptions = [
     { value: "Single", label: "Single" },
@@ -860,6 +379,11 @@ export default function AddStaffScreen({ navigation }) {
     label: s.subject_name,
   }));
 
+  const labOptions = [
+    { value: "", label: "None" },
+    ...labs.map((l) => ({ value: String(l.lab_id), label: l.lab_name })),
+  ];
+
   // ─── Step 1: Send OTP ────────────────────────────────────
   const handleStep1 = async () => {
     setError("");
@@ -881,11 +405,33 @@ export default function AddStaffScreen({ navigation }) {
       Alert.alert("Validation", "Phone number must be 10 digits.");
       return;
     }
-    if (["TEACHER", "VICE_PRINCIPAL", "SUPERVISOR", "HEAD_MASTER"].includes(form.role) && !form.teacher_type) {
+    if (form.alternate_number && !/^\d{10}$/.test(form.alternate_number)) {
+      Alert.alert("Validation", "Alternate number must be 10 digits.");
+      return;
+    }
+    if (form.emergency_contacts) {
+      const contacts = form.emergency_contacts.split(",").map(c => c.trim());
+      for (const c of contacts) {
+        if (!/^\d{10}$/.test(c)) {
+          Alert.alert("Validation", "Each emergency contact must be exactly 10 digits.");
+          return;
+        }
+      }
+    }
+    if (form.aadhar_card && !/^\d{12}$/.test(form.aadhar_card)) {
+      Alert.alert("Validation", "Aadhar card number must be 12 digits.");
+      return;
+    }
+    if (form.pan_number && !/^[A-Z0-9]{10}$/.test(form.pan_number.toUpperCase())) {
+      Alert.alert("Validation", "PAN number must be 10 alphanumeric characters.");
+      return;
+    }
+
+    if (["TEACHER", "VICE_PRINCIPAL", "SUPERVISOR", "HEAD_MASTER", "ADMIN"].includes(form.role) && !form.teacher_type) {
       Alert.alert("Validation", "Assistant Teacher Type is required.");
       return;
     }
-    if (["OFFICE_ADMIN", "CLERK", "LIBRARIAN", "ACCOUNTANT", "TEACHER", "VICE_PRINCIPAL", "SUPERVISOR", "HEAD_MASTER"].includes(form.role) && !form.assignedSchoolIds.length) {
+    if (["HEAD_MASTER", "VICE_PRINCIPAL", "SUPERVISOR", "OFFICE_ADMIN", "CLERK", "LIBRARIAN", "ACCOUNTANT", "TEACHER", "LAB_ASSISTANT"].includes(form.role) && !form.assignedSchoolIds.length) {
       Alert.alert("Validation", "Please assign at least one school for this role.");
       return;
     }
@@ -910,8 +456,8 @@ export default function AddStaffScreen({ navigation }) {
         teacher_type: form.teacher_type || null,
         qualification: form.qualification || null,
         school_ids: form.assignedSchoolIds,
-        subject_ids: selectedSubjects.filter(s => s.subject_id).map(s => s.subject_id),
-        new_subjects: selectedSubjects.filter(s => s.isNew).map(s => s.subject_name),
+        subject_ids: selectedSubjects.filter((s) => s.subject_id).map((s) => s.subject_id),
+        new_subjects: selectedSubjects.filter((s) => s.isNew).map((s) => s.subject_name),
       };
 
       const response = await fetch(`${API_URL}/staff/create-request`, {
@@ -978,6 +524,10 @@ export default function AddStaffScreen({ navigation }) {
       Alert.alert("Validation", "Password must be at least 3 characters.");
       return;
     }
+    if (password !== confirmPassword) {
+      Alert.alert("Validation", "Passwords do not match.");
+      return;
+    }
 
     setLoading(true);
     try {
@@ -992,7 +542,6 @@ export default function AddStaffScreen({ navigation }) {
         throw new Error(data.message || "Failed to create staff");
       }
 
-      // If LAB_ASSISTANT with a lab selected, assign them
       if (form.role === "LAB_ASSISTANT" && selectedLabId && data.user_id) {
         try {
           await fetch(`${API_URL}/lab/${selectedLabId}/assign`, {
@@ -1008,8 +557,6 @@ export default function AddStaffScreen({ navigation }) {
       setStep(4);
       setSuccess("Staff member created successfully!");
       Alert.alert("Success", "Staff member created successfully!");
-      
-      // Navigate back after 2 seconds
       setTimeout(() => navigation.goBack(), 2000);
     } catch (error) {
       Alert.alert("Error", error.message || "Failed to create staff.");
@@ -1018,7 +565,7 @@ export default function AddStaffScreen({ navigation }) {
     }
   };
 
-  // ─── Add Subject ──────────────────────────────────────────
+  // ─── Subject Management ──────────────────────────────────
   const addSubject = () => {
     const trimmed = newSubjectName.trim();
     if (!trimmed) return;
@@ -1064,17 +611,18 @@ export default function AddStaffScreen({ navigation }) {
     <View style={styles.card}>
       <Text style={styles.stepTitle}>Step 1: Create Staff Member</Text>
 
-      {/* Role */}
       <DropdownField
         label="Role"
         value={form.role}
         options={roleOptions}
         onSelect={(v) => setForm({ ...form, role: v })}
         placeholder="Select role"
+        required
       />
 
-      {/* Assigned Schools (multi-select) */}
-      {["OFFICE_ADMIN", "CLERK", "LIBRARIAN", "ACCOUNTANT", "TEACHER", "VICE_PRINCIPAL", "SUPERVISOR", "HEAD_MASTER"].includes(form.role) && (
+      {["HEAD_MASTER", "VICE_PRINCIPAL", "SUPERVISOR", "OFFICE_ADMIN", "CLERK", "LIBRARIAN", "ACCOUNTANT", "TEACHER", "LAB_ASSISTANT"].includes(
+        form.role
+      ) && (
         <DropdownField
           label="Assigned Schools"
           value={form.assignedSchoolIds}
@@ -1086,19 +634,17 @@ export default function AddStaffScreen({ navigation }) {
         />
       )}
 
-      {/* Lab Assignment for LAB_ASSISTANT */}
       {form.role === "LAB_ASSISTANT" && (
         <DropdownField
           label="Assign to Lab (optional)"
           value={selectedLabId}
-          options={[{ value: "", label: "None" }, ...labs.map((l) => ({ value: String(l.lab_id), label: l.lab_name }))]}
+          options={labOptions}
           onSelect={(v) => setSelectedLabId(v)}
           placeholder="Select lab"
         />
       )}
 
-      {/* Teacher Type for teaching roles */}
-      {["TEACHER", "VICE_PRINCIPAL", "SUPERVISOR", "HEAD_MASTER"].includes(form.role) && (
+      {["TEACHER", "VICE_PRINCIPAL", "SUPERVISOR", "HEAD_MASTER", "ADMIN"].includes(form.role) && (
         <>
           <DropdownField
             label="Assistant Teacher Type"
@@ -1114,11 +660,10 @@ export default function AddStaffScreen({ navigation }) {
             onChange={(v) => setForm({ ...form, qualification: v })}
             placeholder="Enter qualification"
           />
-          
-          {/* Subjects */}
+
           <View style={styles.fieldContainer}>
             <Text style={styles.fieldLabel}>Subjects</Text>
-            
+
             {selectedSubjects.map((s, i) => (
               <View key={i} style={styles.subjectRow}>
                 <TextInput
@@ -1156,7 +701,15 @@ export default function AddStaffScreen({ navigation }) {
             )}
 
             {selectedSubjects.length > 0 && (
-              <TouchableOpacity style={styles.addAnotherSubject} onPress={() => setSelectedSubjects([...selectedSubjects, { subject_name: "", isNew: true }])}>
+              <TouchableOpacity
+                style={styles.addAnotherSubject}
+                onPress={() =>
+                  setSelectedSubjects([
+                    ...selectedSubjects,
+                    { subject_name: "", isNew: true },
+                  ])
+                }
+              >
                 <Ionicons name="add" size={16} color="#5BB8D4" />
                 <Text style={styles.addAnotherSubjectText}>Add another subject</Text>
               </TouchableOpacity>
@@ -1165,7 +718,6 @@ export default function AddStaffScreen({ navigation }) {
         </>
       )}
 
-      {/* Basic Info */}
       <Field
         label="Full Name"
         value={form.full_name}
@@ -1187,22 +739,28 @@ export default function AddStaffScreen({ navigation }) {
         label="Phone Number"
         value={form.phone_number}
         onChange={(v) => setForm({ ...form, phone_number: v })}
-        placeholder="Enter phone number"
+        placeholder="10-digit phone number"
         keyboardType="phone-pad"
+        numericOnly
+        maxLength={10}
       />
 
       <Field
         label="Aadhar Card Number"
         value={form.aadhar_card}
         onChange={(v) => setForm({ ...form, aadhar_card: v })}
-        placeholder="Enter Aadhar card number"
+        placeholder="12-digit Aadhar number"
+        keyboardType="numeric"
+        numericOnly
+        maxLength={12}
       />
 
       <Field
         label="PAN Number"
         value={form.pan_number}
-        onChange={(v) => setForm({ ...form, pan_number: v })}
-        placeholder="Enter PAN number"
+        onChange={(v) => setForm({ ...form, pan_number: v.toUpperCase() })}
+        placeholder="e.g., ABCDE1234F"
+        maxLength={10}
       />
 
       <Field
@@ -1248,15 +806,17 @@ export default function AddStaffScreen({ navigation }) {
         label="Alternate Number"
         value={form.alternate_number}
         onChange={(v) => setForm({ ...form, alternate_number: v })}
-        placeholder="Enter alternate number"
+        placeholder="10-digit alternate number"
         keyboardType="phone-pad"
+        numericOnly
+        maxLength={10}
       />
 
       <Field
         label="Emergency Contacts"
         value={form.emergency_contacts}
         onChange={(v) => setForm({ ...form, emergency_contacts: v })}
-        placeholder="Enter emergency contacts"
+        placeholder="Comma separated, e.g. 9876543210, 9876543211"
       />
 
       <DropdownField
@@ -1295,13 +855,21 @@ export default function AddStaffScreen({ navigation }) {
     <View style={styles.card}>
       <Text style={styles.stepTitle}>Step 3: Set Password</Text>
       <Text style={styles.otpDescription}>
-        OTP verified for <Text style={styles.boldText}>{otpEmail}</Text>. Set a password to complete the account.
+        OTP verified for <Text style={styles.boldText}>{otpEmail}</Text>. Set a password and confirm it.
       </Text>
       <Field
-        label="Account Password"
+        label="Password"
         value={password}
         onChange={setPassword}
         placeholder="Enter password"
+        secureTextEntry
+        required
+      />
+      <Field
+        label="Confirm Password"
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        placeholder="Re-enter password"
         secureTextEntry
         required
       />
@@ -1326,14 +894,16 @@ export default function AddStaffScreen({ navigation }) {
           <Ionicons name="arrow-back" size={26} color="#111827" />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>
-          {step === 1 ? "Create Staff Member" : 
-           step === 2 ? "Verify OTP" : 
-           step === 3 ? "Set Password" : 
-           "Account Created"}
+          {step === 1
+            ? "Create Staff Member"
+            : step === 2
+            ? "Verify OTP"
+            : step === 3
+            ? "Set Password"
+            : "Account Created"}
         </Text>
       </View>
 
-      {/* Progress Steps */}
       <View style={styles.progressContainer}>
         {[1, 2, 3].map((s) => (
           <View key={s} style={styles.progressItem}>
@@ -1343,13 +913,18 @@ export default function AddStaffScreen({ navigation }) {
         ))}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         {renderStepContent()}
 
-        {/* Buttons */}
         {step !== 4 && (
           <View style={styles.buttonRow}>
-            <TouchableOpacity style={[styles.button, styles.cancelButton]} onPress={() => navigation.goBack()}>
+            <TouchableOpacity
+              style={[styles.button, styles.cancelButton]}
+              onPress={() => navigation.goBack()}
+            >
               <Text style={styles.cancelButtonText}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -1504,7 +1079,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 20,
     width: width - 40,
-    maxHeight: "60%",
+    maxHeight: "70%",
   },
   modalTitle: {
     fontSize: 18,
@@ -1654,3 +1229,4 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
 });
+

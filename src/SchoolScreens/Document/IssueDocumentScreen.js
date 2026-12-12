@@ -16,6 +16,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { SafeAreaView } from "react-native-safe-area-context";
+import {API_URL} from "@env"
 
 const { width } = Dimensions.get("window");
 const API_BASE = "http://10.254.24.169:5001"; // change to your IP
@@ -93,7 +94,7 @@ export default function IssueDocumentScreen({ navigation, route }) {
   useEffect(() => {
     const fetchSessions = async () => {
       try {
-        const response = await fetch(`${API_BASE}/api/sessions`);
+        const response = await fetch(`${API_URL}/sessions`);
         const data = await response.json();
         setSessions(Array.isArray(data) ? data : []);
       } catch (error) {
@@ -114,10 +115,10 @@ export default function IssueDocumentScreen({ navigation, route }) {
       const timer = setTimeout(async () => {
         const endpoint =
           studentCategory === "ex"
-            ? "/api/students/ex-students"
-            : "/api/students";
+            ? "/students/ex-students"
+            : "/students";
         try {
-          const url = `${API_BASE}${endpoint}?school_id=${schoolId}&search=${encodeURIComponent(
+          const url = `${API_URL}${endpoint}?school_id=${schoolId}&search=${encodeURIComponent(
             query.trim()
           )}&limit=25`;
           const response = await fetch(url);
@@ -161,7 +162,7 @@ export default function IssueDocumentScreen({ navigation, route }) {
           manual_admission_date: manual.manual_admission_date || null,
         };
         const response = await fetch(
-          `${API_BASE}/api/documents/leaving-certificate/empty`,
+          `${API_URL}/documents/leaving-certificate/empty`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -203,7 +204,7 @@ export default function IssueDocumentScreen({ navigation, route }) {
           session_id: selectedSession,
         };
         const response = await fetch(
-          `${API_BASE}/api/documents/leaving-certificate`,
+          `${API_URL}/documents/leaving-certificate`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -221,7 +222,7 @@ export default function IssueDocumentScreen({ navigation, route }) {
           date: issueDate,
         };
         const response = await fetch(
-          `${API_BASE}/api/documents/bonafide`,
+          `${API_URL}/documents/bonafide`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -239,7 +240,7 @@ export default function IssueDocumentScreen({ navigation, route }) {
           date: issueDate,
         };
         const response = await fetch(
-          `${API_BASE}/api/documents/character-certificate`,
+          `${API_URL}/documents/character-certificate`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
