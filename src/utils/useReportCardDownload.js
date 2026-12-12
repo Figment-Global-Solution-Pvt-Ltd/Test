@@ -3,7 +3,7 @@ import React, { useRef, useState, useCallback } from 'react';
 import { Alert, Modal, View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { API_URL } from '@env';
 import {
-  renderReportCardPdf, isPrimaryReportData, suggestPrimaryPromotedTo,
+  renderReportCardPdf, normalizeReportData, suggestPrimaryPromotedTo,
 } from '../utils/reportCardPdf';
 import { saveFileToDevice, chooseDownloadFolder } from '../utils/downloadStorage';
 
@@ -37,7 +37,7 @@ export default function useReportCardDownload({ headers = {}, classId, selectedT
       const url = `${API_URL}/exams/report-card-data?class_id=${classId}&term_id=${selectedTerm}&student_id=${studentIdForFetch}`;
       const res = await fetch(url, { headers });
       if (!res.ok) throw new Error(`Failed to fetch report data (${res.status})`);
-      let reportData = await res.json();
+      let reportData = normalizeReportData(await res.json());
       if (__DEV__) console.log('[reportCard] layout_mode:', reportData.layout_mode, 'keys:', Object.keys(reportData));
 
       // Std 1–4 Term 2: staff confirm "Passed & Promoted To" (saved for the student), like the web dialog
